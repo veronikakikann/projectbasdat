@@ -20,5 +20,7 @@ class Admin extends Model
         'email',
         'password',
         'tanggal_bergabung',
+        'peran',
+        'status_verifikasi',
     ];
 }

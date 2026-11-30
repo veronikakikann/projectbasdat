@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\KeahlianController as AdminKeahlianController;
 use App\Http\Controllers\Admin\PemberiKerjaController as AdminPemberiKerjaController;
 use App\Http\Controllers\Admin\PencariKerjaController as AdminPencariKerjaController;
 use App\Http\Controllers\Admin\TransaksiController;
+use App\Http\Controllers\Admin\VerifikasiAdminController;
 use App\Http\Controllers\Admin\VerifikasiKeahlianController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\LamaranChatController;
@@ -68,11 +69,20 @@ Route::middleware('role:admin')->group(function (): void {
         [AdminDashboardController::class, 'index']
     )->name('admin.dashboard');
 
-    Route::resource('admin', AdminController::class)
-        ->parameters([
-            'admin' => 'admin:id_admin'
-        ])
-        ->except('show');
+    // Kelola & verifikasi akun admin: khusus super admin.
+    Route::middleware('superadmin')->group(function (): void {
+        Route::get('/admin/verifikasi-admin', [VerifikasiAdminController::class, 'index'])
+            ->name('admin.verifikasi-admin');
+
+        Route::patch('/admin/verifikasi-admin/{admin:id_admin}', [VerifikasiAdminController::class, 'keputusan'])
+            ->name('admin.verifikasi-admin.keputusan');
+
+        Route::resource('admin', AdminController::class)
+            ->parameters([
+                'admin' => 'admin:id_admin'
+            ])
+            ->except('show');
+    });
 
     Route::resource('pemberi_kerja', AdminPemberiKerjaController::class)
         ->parameters([

@@ -36,6 +36,16 @@ class LoginController extends Controller
                 $user &&
                 Hash::check($request->password, $user->password)
             ) {
+                if ($user->status_verifikasi === 'menunggu') {
+                    return back()->withInput($request->except('password'))
+                        ->with('error', 'Akun admin kamu masih menunggu verifikasi super admin.');
+                }
+
+                if ($user->status_verifikasi !== 'terverifikasi') {
+                    return back()->withInput($request->except('password'))
+                        ->with('error', 'Akun admin kamu tidak disetujui super admin.');
+                }
+
                 // Regenerasi session setelah login berhasil
                 $request->session()->regenerate();
 
@@ -44,6 +54,7 @@ class LoginController extends Controller
                     'role' => 'admin',
                     'user_id' => $user->id_admin,
                     'user_name' => $user->nama,
+                    'admin_peran' => $user->peran,
                 ]);
 
                 return redirect()

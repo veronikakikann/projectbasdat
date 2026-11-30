@@ -73,6 +73,19 @@ class EnsureRole
                     );
             }
 
+            if ($admin->status_verifikasi !== 'terverifikasi') {
+
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+
+                return redirect()
+                    ->route('login')
+                    ->with(
+                        'error',
+                        'Akun admin belum/tidak diverifikasi super admin.'
+                    );
+            }
+
             return $next($request);
         }
 
