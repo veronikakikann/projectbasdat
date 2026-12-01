@@ -64,6 +64,24 @@ return [
             ]) : [],
         ],
 
+        // Koneksi ke data warehouse (dw_bursa_kerja), dipakai Dashboard DW di panel admin.
+        // Secara bawaan memakai host, port, user, dan password yang sama dengan DB utama.
+        'dw' => [
+            'driver' => 'mysql',
+            'host' => env('DW_HOST', env('DB_HOST', '127.0.0.1')),
+            'port' => env('DW_PORT', env('DB_PORT', '3306')),
+            'database' => env('DW_DATABASE', 'dw_bursa_kerja'),
+            'username' => env('DW_USERNAME', env('DB_USERNAME', 'root')),
+            'password' => env('DW_PASSWORD', env('DB_PASSWORD', '')),
+            'unix_socket' => env('DW_SOCKET', env('DB_SOCKET', '')),
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'strict' => true,
+            'engine' => null,
+        ],
+
         'mariadb' => [
             'driver' => 'mariadb',
             'url' => env('DB_URL'),

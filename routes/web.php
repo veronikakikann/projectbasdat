@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\DashboardDwController;
 use App\Http\Controllers\Admin\KeahlianController as AdminKeahlianController;
 use App\Http\Controllers\Admin\PemberiKerjaController as AdminPemberiKerjaController;
 use App\Http\Controllers\Admin\PencariKerjaController as AdminPencariKerjaController;
@@ -68,6 +69,10 @@ Route::middleware('role:admin')->group(function (): void {
         '/admin/dashboard',
         [AdminDashboardController::class, 'index']
     )->name('admin.dashboard');
+
+    // Dashboard data warehouse (DW1 Lowongan, DW2 Upah, DW3 Rating) dengan operasi OLAP.
+    Route::get('/admin/dashboard-dw', [DashboardDwController::class, 'index'])
+        ->name('admin.dashboard-dw');
 
     // Kelola & verifikasi akun admin: khusus super admin.
     Route::middleware('superadmin')->group(function (): void {
