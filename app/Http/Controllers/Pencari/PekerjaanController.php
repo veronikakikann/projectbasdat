@@ -80,6 +80,13 @@ class PekerjaanController extends Controller
         |--------------------------------------------------------------------------
         */
 
+        if ($request->filled('id_kecamatan')) {
+            $query->where(
+                'id_kecamatan',
+                (int) $request->input('id_kecamatan')
+            );
+        }
+
         if ($request->filled('lokasi')) {
             $lokasi = trim(
                 $request->input('lokasi')
@@ -177,11 +184,16 @@ class PekerjaanController extends Controller
                 ->get();
         }
 
+        $daftarKecamatan = \Illuminate\Support\Facades\DB::table('kecamatan')
+            ->orderBy('nama')
+            ->get(['id_kecamatan', 'nama']);
+
         return view(
             'pencari.pekerjaan.index',
             compact(
                 'pekerjaan',
-                'keahlianTerverifikasi'
+                'keahlianTerverifikasi',
+                'daftarKecamatan'
             )
         );
     }

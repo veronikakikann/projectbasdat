@@ -31,7 +31,7 @@
 
     .filter-row {
         display: grid;
-        grid-template-columns: 1fr 1fr auto;
+        grid-template-columns: 1fr 1fr 1fr auto;
         gap: 1rem;
         align-items: end;
     }
@@ -237,10 +237,43 @@
             <div class="form-group">
 
                 <label
+                    for="id_kecamatan"
+                    class="form-label"
+                >
+                    Kecamatan
+                </label>
+
+                <select
+                    id="id_kecamatan"
+                    name="id_kecamatan"
+                    class="form-control"
+                >
+
+                    <option value="">
+                        Semua lokasi
+                    </option>
+
+                    @foreach($daftarKecamatan as $kec)
+                        <option
+                            value="{{ $kec->id_kecamatan }}"
+                            {{ (string) request('id_kecamatan') === (string) $kec->id_kecamatan ? 'selected' : '' }}
+                        >
+                            {{ $kec->nama }}
+                        </option>
+                    @endforeach
+
+                </select>
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label
                     for="lokasi"
                     class="form-label"
                 >
-                    Lokasi
+                    Alamat / kata kunci
                 </label>
 
                 <input
@@ -249,7 +282,7 @@
                     name="lokasi"
                     class="form-control"
                     value="{{ request('lokasi') }}"
-                    placeholder="Contoh: Surabaya"
+                    placeholder="Contoh: Jl. Kertajaya"
                 >
 
             </div>
