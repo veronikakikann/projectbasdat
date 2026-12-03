@@ -385,9 +385,26 @@ class RoleCrudTest extends TestCase
 
         $waiting = Lamaran::factory()->create();
         $this->loginAs('pemberi_kerja', $waiting->pekerjaan->pemberiKerja);
-        $this->patch(route('pemberi.pekerjaan.tutup', $waiting->pekerjaan))->assertSessionHas('success');
+        $reason = 'Jadwal renovasi dibatalkan.';
+        $close = route('pemberi.pekerjaan.tutup', $waiting->pekerjaan);
+        $this->get(route('pemberi.pekerjaan.show', $waiting->pekerjaan))->assertOk()->assertSee('Tutup Lowongan');
+        $this->get(route('pemberi.pekerjaan.index'))->assertOk()->assertSee('data-status="ada_pelamar"', false);
+        $this->patch($close, ['alasan_penutupan' => '   '])->assertSessionHasErrors('alasan_penutupan');
+        $this->assertSame('tersedia', $waiting->pekerjaan->fresh()->status_pekerjaan);
+        $this->assertSame('menunggu', $waiting->fresh()->status_lamaran);
+        $this->patch($close, ['alasan_penutupan' => $reason])->assertSessionHas('success');
         $this->assertSame('ditolak', $waiting->fresh()->status_lamaran);
+        $this->assertSame($reason, $waiting->fresh()->alasan_penolakan);
         $this->assertSame('ditutup', $waiting->pekerjaan->fresh()->status_pekerjaan);
+        $this->assertSame($reason, $waiting->pekerjaan->fresh()->alasan_penutupan);
+        $this->assertStringContainsString($reason, Notifikasi::where('kunci_aktivitas', 'lamaran:ditolak:'.$waiting->id_lamaran)->firstOrFail()->isi_pesan);
+        $this->patch($close, ['alasan_penutupan' => 'Alasan lain'])->assertSessionHas('error');
+        $this->assertSame($reason, $waiting->pekerjaan->fresh()->alasan_penutupan);
+        $this->get(route('pemberi.pekerjaan.index'))->assertOk()->assertSee('data-status="ditutup"', false)->assertSee($reason);
+        $this->loginAs('pencari_kerja', $waiting->pencariKerja);
+        $this->get(route('pencari.lamaran-saya'))->assertOk()->assertSee('data-status="ditolak"', false)->assertSee($reason);
+        $this->get(route('pencari.dashboard'))->assertOk()->assertSee('data-status="ditolak"', false);
+        $this->get(route('pekerjaan.show', $waiting->pekerjaan))->assertOk()->assertSee($reason);
     }
 
     public function test_payout_before_work_proof_and_completed_work_resubmission_are_rejected(): void

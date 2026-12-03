@@ -140,3 +140,78 @@ a.notif-item:focus-visible {
     border-radius: .5rem;
     font: inherit;
 }
+
+.bursa-status[data-status] {
+    background: var(--status-bg, #f1f5f9);
+    color: var(--status-text, #334155);
+}
+
+.bursa-status[data-status="menunggu"],
+.bursa-status[data-status="ada_pelamar"],
+.bursa-status[data-status="penuh"] {
+    --status-bg: #fef3c7;
+    --status-text: #854d0e;
+}
+
+.bursa-status[data-status="tersedia"] {
+    --status-bg: #e0f2fe;
+    --status-text: #075985;
+}
+
+.bursa-status[data-status="diterima"] {
+    --status-bg: #dcfce7;
+    --status-text: #166534;
+}
+
+.bursa-status[data-status="sedang_dikerjakan"] {
+    --status-bg: #dbeafe;
+    --status-text: #1e3a8a;
+}
+
+.bursa-status[data-status="selesai"] {
+    --status-bg: #ccfbf1;
+    --status-text: #115e59;
+}
+
+.bursa-status[data-status="ditolak"] {
+    --status-bg: #fee2e2;
+    --status-text: #991b1b;
+}
+
+.penutupan-lowongan {
+    margin-bottom: 1rem;
+    padding: .85rem 1rem;
+    border: 1px solid var(--color-border, #dbe3eb);
+    border-radius: .5rem;
+    background: #fff;
+}
+
+.penutupan-lowongan summary {
+    cursor: pointer;
+    font-weight: 700;
+}
+
+.penutupan-lowongan form {
+    display: grid;
+    gap: .5rem;
+    justify-items: start;
+    margin-block-start: .75rem;
+}
+
+.penutupan-lowongan textarea {
+    width: min(100%, 32rem);
+    padding: .5rem .65rem;
+    border: 1px solid var(--color-border, #dbe3eb);
+    border-radius: .4rem;
+    font: inherit;
+}
+
+.penutupan-lowongan [role="alert"] {
+    color: #991b1b;
+}
+
+.alasan-penutupan {
+    margin-block: .35rem .75rem;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}

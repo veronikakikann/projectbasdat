@@ -177,25 +177,9 @@
         text-transform: capitalize;
     }
 
-    .status-menunggu {
-        background: #FEF3C7;
-        color: #B45309;
-    }
 
-    .status-diterima {
-        background: #D1FAE5;
-        color: #047857;
-    }
 
-    .status-ditolak {
-        background: #FEE2E2;
-        color: #B91C1C;
-    }
 
-    .status-selesai {
-        background: #DBEAFE;
-        color: #1D4ED8;
-    }
 
     /* Action Buttons */
     .action-group {
@@ -497,11 +481,7 @@
                     {{-- STATUS LAMARAN --}}
                     <td>
 
-                        <span class="status-badge status-{{ strtolower($l->status_lamaran) }}">
-
-                            {{ $l->status_lamaran }}
-
-                        </span>
+                        @include('partials.status-lamaran', ['lamaran' => $l])
 
                     </td>
 

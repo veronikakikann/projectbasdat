@@ -28,10 +28,6 @@
         font-weight: 700;
         text-transform: capitalize;
     }
-    .status-tersedia { background: #EBF8FF; color: #3182CE; }
-    .status-penuh { background: #FEF08A; color: #854D0E; }
-    .status-sedang_dikerjakan { background: #FFF5F5; color: #C53030; }
-    .status-selesai { background: #F0FFF4; color: #2F855A; }
 
     .btn-outline {
         border: 1px solid var(--color-border);
@@ -127,9 +123,7 @@
     <div>
         <h1 class="job-title-large">{{ $pekerjaan->nama_pekerjaan }}</h1>
 
-        <span class="status-badge status-{{ strtolower($pekerjaan->status_pekerjaan) }}">
-            Status: {{ str_replace('_', ' ', $pekerjaan->status_pekerjaan) }}
-        </span>
+        @include('partials.status-lowongan')
     </div>
 
     <div style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;">
@@ -239,6 +233,26 @@
 @endif
 @if (session('error'))
     <div style="background: #FED7D7; border: 1px solid #EF4444; color: #C53030; padding: 1rem; border-radius: 8px; margin-bottom: 1.5rem; font-weight: 600;">⚠️ {{ session('error') }}</div>
+@endif
+
+@if(in_array($pekerjaan->status_pekerjaan, ['tersedia', 'penuh'], true) && $pekerja->isEmpty())
+    <details class="penutupan-lowongan" @if($errors->has('alasan_penutupan')) open @endif>
+        <summary>Tutup Lowongan</summary>
+        <form action="{{ route('pemberi.pekerjaan.tutup', $pekerjaan) }}" method="POST">
+            @csrf
+            @method('PATCH')
+            <label for="alasan_penutupan">Alasan penutupan</label>
+            <textarea id="alasan_penutupan" name="alasan_penutupan" rows="3" maxlength="500" required>{{ old('alasan_penutupan') }}</textarea>
+            @error('alasan_penutupan') <p role="alert">{{ $message }}</p> @enderror
+            <p class="job-meta">Alasan ini akan disampaikan kepada pelamar yang masih menunggu.</p>
+            <button type="submit" class="btn-outline">Konfirmasi Tutup Lowongan</button>
+        </form>
+    </details>
+@elseif($pekerjaan->status_pekerjaan === 'ditutup' && filled($pekerjaan->alasan_penutupan))
+    <div class="revision-note">
+        <strong>Alasan penutupan lowongan</strong>
+        <p class="alasan-penutupan">{{ $pekerjaan->alasan_penutupan }}</p>
+    </div>
 @endif
 
 <div class="grid-container">

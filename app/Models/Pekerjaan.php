@@ -18,9 +18,9 @@ class Pekerjaan extends Model
     // Label status untuk ditampilkan ke user
     // Nilai asli di database tetap tidak berubah.
     public const LABEL_STATUS = [
-        'tersedia' => 'Aktif',
+        'tersedia' => 'Tersedia',
         'penuh' => 'Penuh',
-        'sedang_dikerjakan' => 'Sedang dikerjakan',
+        'sedang_dikerjakan' => 'Berjalan',
         'selesai' => 'Selesai',
         'ditutup' => 'Ditutup',
     ];
@@ -40,6 +40,7 @@ class Pekerjaan extends Model
         'longitude',
         'tanggal_pengerjaan',
         'status_pekerjaan',
+        'alasan_penutupan',
         'tanggal_posting',
     ];
 

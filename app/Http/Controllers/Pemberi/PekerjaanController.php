@@ -419,15 +419,16 @@ class PekerjaanController extends Controller
 
     // Tutup lowongan = batalkan rekrutmen.
     // Hanya jika belum ada pekerja diterima.
-    public function tutup(
-        Pekerjaan $pekerjaan
-    ) {
+    public function tutup(Request $request, Pekerjaan $pekerjaan)
+    {
         $this->milik($pekerjaan);
+        $data = $request->validate([
+            'alasan_penutupan' => 'required|string|max:500',
+        ], ['alasan_penutupan.required' => 'Isi alasan penutupan lowongan.']);
+        $alasan = $data['alasan_penutupan'];
 
         $error = DB::transaction(
-            function () use (
-                $pekerjaan
-            ) {
+            function () use ($pekerjaan, $alasan) {
                 $p = Pekerjaan::lockForUpdate()
                     ->findOrFail(
                         $pekerjaan->id_pekerjaan
@@ -449,13 +450,11 @@ class PekerjaanController extends Controller
                     return 'Sudah ada pekerja yang diterima. Gunakan "Mulai Pekerjaan" untuk melanjutkan.';
                 }
 
-                $p->tolakPelamarMenunggu(
-                    'lowongan ditutup oleh pemberi kerja'
-                );
-
                 $p->update([
                     'status_pekerjaan' => 'ditutup',
+                    'alasan_penutupan' => $alasan,
                 ]);
+                $p->tolakPelamarMenunggu($alasan);
 
                 return null;
             }

@@ -96,25 +96,9 @@
         white-space: nowrap;
     }
 
-    .status-menunggu {
-        background: #FEF3C7;
-        color: #B45309;
-    }
 
-    .status-diterima {
-        background: #D1FAE5;
-        color: #047857;
-    }
 
-    .status-ditolak {
-        background: #FEE2E2;
-        color: #B91C1C;
-    }
 
-    .status-selesai {
-        background: #DBEAFE;
-        color: #1D4ED8;
-    }
 
     .application-info {
         display: grid;
@@ -364,37 +348,7 @@
 
                 </div>
 
-                @if($item->status_lamaran === 'menunggu')
-
-                    <span class="status-badge status-menunggu">
-                        Menunggu
-                    </span>
-
-                @elseif($item->status_lamaran === 'diterima')
-
-                    <span class="status-badge status-diterima">
-                        {{ $sedangDikerjakan ? 'Sedang Dikerjakan' : 'Diterima' }}
-                    </span>
-
-                @elseif($item->status_lamaran === 'ditolak')
-
-                    <span class="status-badge status-ditolak">
-                        Ditolak
-                    </span>
-
-                @elseif($item->status_lamaran === 'selesai')
-
-                    <span class="status-badge status-selesai">
-                        Selesai
-                    </span>
-
-                @else
-
-                    <span class="status-badge">
-                        {{ $item->status_lamaran }}
-                    </span>
-
-                @endif
+                @include('partials.status-lamaran', ['lamaran' => $item])
 
             </div>
 
@@ -402,7 +356,15 @@
                 <p class="revision-note">Menunggu pemberi kerja memulai pekerjaan sebelum kamu bisa mengunggah bukti.</p>
             @endif
 
-            @if($item->status_lamaran === 'ditolak' && filled($item->alasan_penolakan))
+            @if($item->pekerjaan->status_pekerjaan === 'ditutup' && filled($item->pekerjaan->alasan_penutupan))
+                <div class="revision-note">
+                    <strong>Alasan penutupan lowongan</strong>
+                    <p class="alasan-penutupan">{{ $item->pekerjaan->alasan_penutupan }}</p>
+                </div>
+            @endif
+
+            @if($item->status_lamaran === 'ditolak' && filled($item->alasan_penolakan)
+                && $item->alasan_penolakan !== $item->pekerjaan->alasan_penutupan)
                 <p class="revision-note"><strong>Alasan penolakan</strong><br>{{ $item->alasan_penolakan }}</p>
             @endif
 

@@ -11,7 +11,7 @@
     $daftarStatus = [
         'tersedia'          => 'Tersedia',
         'penuh'             => 'Penuh',
-        'sedang_dikerjakan' => 'Sedang dikerjakan',
+        'sedang_dikerjakan' => 'Berjalan',
         'selesai'           => 'Selesai',
     ];
 @endphp
@@ -73,13 +73,9 @@
                     <div class="bt-row__icon">{{ substr($job->nama_pekerjaan, 0, 1) }}</div>
                     <div>
                         <div class="bt-row__title">{{ $job->nama_pekerjaan }}</div>
-                        <div class="bt-row__desc">{{ $job->lamaran_count }} pelamar</div>
+                        <div class="bt-row__desc">{{ $job->lamaran_count }} pelamar @if($job->menunggu_count > 0) · {{ $job->menunggu_count }} menunggu @endif</div>
                     </div>
-                    @if($job->menunggu_count > 0)
-                        <span class="bt-pill bt-pill--warn">{{ $job->menunggu_count }} menunggu</span>
-                    @else
-                        <span class="bt-pill">Tidak ada yang menunggu</span>
-                    @endif
+                    @include('partials.status-lowongan', ['pekerjaan' => $job, 'jumlahPelamar' => $job->lamaran_count, 'kelasBadge' => 'bt-pill'])
                 </a>
             @empty
                 <div class="bt-empty">Belum ada lowongan.</div>

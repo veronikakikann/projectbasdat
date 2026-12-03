@@ -82,9 +82,6 @@
         font-weight: 700;
         text-transform: capitalize;
     }
-    .status-tersedia { background: #EBF8FF; color: #3182CE; }
-    .status-penuh { background: #FEF08A; color: #854D0E; }
-    .status-selesai { background: #F0FFF4; color: #2F855A; }
     
     .action-links {
         display: flex;
@@ -151,9 +148,10 @@
                     <div style="font-weight: 500;">{{ \Carbon\Carbon::parse($p->tanggal_pengerjaan)->translatedFormat('d F Y') }}</div>
                 </td>
                 <td>
-                    <span class="status-badge status-{{ strtolower($p->status_pekerjaan) }}">
-                        {{ \App\Models\Pekerjaan::LABEL_STATUS[$p->status_pekerjaan] ?? $p->status_pekerjaan }}
-                    </span>
+                    @include('partials.status-lowongan', ['pekerjaan' => $p, 'jumlahPelamar' => $p->lamaran_count])
+                    @if($p->status_pekerjaan === 'ditutup' && filled($p->alasan_penutupan))
+                        <p class="job-meta alasan-penutupan">{{ $p->alasan_penutupan }}</p>
+                    @endif
                 </td>
                 <td>
                     <div style="font-weight: 600;">{{ $p->lamaran_count }} <span style="color: var(--color-ink-soft); font-weight: 400; font-size: 0.85rem;">Total Pelamar</span></div>

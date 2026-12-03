@@ -50,29 +50,13 @@
         </div>
         <div class="bt-list">
             @forelse($lamaranTerakhir as $lamaran)
-                @php
-                    $statusClass = match ($lamaran->status_lamaran) {
-                        'menunggu' => 'bt-pill--warn',
-                        'diterima' => '',
-                        'ditolak'  => 'bt-pill--mute',
-                        'selesai'  => 'bt-pill--dark',
-                        default    => 'bt-pill--mute',
-                    };
-                    $statusLabel = match ($lamaran->status_lamaran) {
-                        'menunggu' => 'Menunggu',
-                        'diterima' => 'Diterima',
-                        'ditolak'  => 'Ditolak',
-                        'selesai'  => 'Selesai',
-                        default    => ucfirst(str_replace('_', ' ', $lamaran->status_lamaran)),
-                    };
-                @endphp
                 <a href="{{ route('pekerjaan.show', $lamaran->pekerjaan->id_pekerjaan) }}" class="bt-row">
                     <div class="bt-row__icon">{{ substr($lamaran->pekerjaan->nama_pekerjaan ?? 'P', 0, 1) }}</div>
                     <div>
                         <div class="bt-row__title">{{ $lamaran->pekerjaan->nama_pekerjaan ?? 'Pekerjaan' }}</div>
                         <div class="bt-row__desc">{{ \Carbon\Carbon::parse($lamaran->tanggal_submit)->locale('id')->diffForHumans() }}</div>
                     </div>
-                    <span class="bt-pill {{ $statusClass }}">{{ $statusLabel }}</span>
+                    @include('partials.status-lamaran', ['kelasBadge' => 'bt-pill'])
                 </a>
             @empty
                 <div class="bt-empty">Belum ada lamaran.</div>

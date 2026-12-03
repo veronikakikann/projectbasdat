@@ -37,30 +37,10 @@
         text-transform: capitalize;
     }
 
-    .status-tersedia {
-        background: #D1FAE5;
-        color: #047857;
-    }
 
-    .status-penuh {
-        background: #FEF3C7;
-        color: #B45309;
-    }
 
-    .status-sedang_dikerjakan {
-        background: #DBEAFE;
-        color: #1D4ED8;
-    }
 
-    .status-selesai {
-        background: #E0E7FF;
-        color: #4338CA;
-    }
 
-    .status-ditutup {
-        background: #FEE2E2;
-        color: #B91C1C;
-    }
 
     .header-actions {
         display: flex;
@@ -302,25 +282,6 @@
 </style>
 
 @php
-$statusClass = match ($pekerjaan->status_pekerjaan) {
-'tersedia' => 'status-tersedia',
-'penuh' => 'status-penuh',
-'sedang_dikerjakan' => 'status-sedang_dikerjakan',
-'selesai' => 'status-selesai',
-'ditutup' => 'status-ditutup',
-default => 'status-tersedia',
-};
-
-
-$statusLabel = match ($pekerjaan->status_pekerjaan) {
-    'tersedia' => 'Tersedia',
-    'penuh' => 'Penuh',
-    'sedang_dikerjakan' => 'Sedang Dikerjakan',
-    'selesai' => 'Selesai',
-    'ditutup' => 'Ditutup',
-    default => $pekerjaan->status_pekerjaan,
-};
-
 $bisaUploadBukti =
     $lamaranSaya
     && $lamaranSaya->status_lamaran === 'diterima'
@@ -345,9 +306,14 @@ $bisaUploadBukti =
         </strong>
     </div>
 
-    <span class="status-badge {{ $statusClass }}">
-        {{ $statusLabel }}
-    </span>
+    @include('partials.status-lowongan', ['jumlahPelamar' => 0])
+
+    @if($pekerjaan->status_pekerjaan === 'ditutup' && filled($pekerjaan->alasan_penutupan))
+        <div class="revision-note">
+            <strong>Alasan penutupan lowongan</strong>
+            <p class="alasan-penutupan">{{ $pekerjaan->alasan_penutupan }}</p>
+        </div>
+    @endif
 
 </div>
 
