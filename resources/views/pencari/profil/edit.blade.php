@@ -324,7 +324,7 @@
     <!-- ALAMAT -->
 
     <div class="form-group">
-
+        include('partials.wilayah', ['gaya' => 'form', 'kecamatanId' => $pencari->id_kecamatan, 'kelurahanId' => $pencari->id_kelurahan])
         <label
             for="alamat"
             class="form-label"

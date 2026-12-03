@@ -48,6 +48,8 @@ class ProfilController extends Controller
                     'max:500',
                 ],
 
+                ...\App\Support\Wilayah::rules($request),
+
                 'no_telpon' => [
                     'required',
                     'string',
@@ -137,6 +139,12 @@ class ProfilController extends Controller
 
         $pencari->alamat =
             $data['alamat'];
+
+        $pencari->id_kecamatan =
+            $data['id_kecamatan'];
+
+        $pencari->id_kelurahan =
+            $data['id_kelurahan'];
 
         $pencari->no_telpon =
             $data['no_telpon'];

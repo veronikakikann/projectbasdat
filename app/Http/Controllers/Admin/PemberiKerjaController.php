@@ -119,6 +119,7 @@ class PemberiKerjaController extends Controller
             'nik' => $account ? ['sometimes', 'digits:16'] : ['required', 'digits:16', 'unique:pemberi_kerja,nik', 'unique:pencari_kerja,nik'],
             'nama' => 'required|string|max:100',
             'alamat' => 'required|string|max:500',
+            ...\App\Support\Wilayah::rules(request(), false),
             'no_telpon' => 'required|string|max:15',
             'email' => [
                 'required', 'email', 'max:100',

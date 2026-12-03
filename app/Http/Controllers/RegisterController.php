@@ -52,6 +52,8 @@ class RegisterController extends Controller
                 'string',
             ],
 
+            ...\App\Support\Wilayah::rules($request),
+
             'no_telpon' => [
                 'required',
                 'string',
@@ -229,6 +231,8 @@ class RegisterController extends Controller
             'file_ktp' => $pathKtp,
             'nama' => $request->nama,
             'alamat' => $request->alamat,
+            'id_kecamatan' => $request->id_kecamatan,
+            'id_kelurahan' => $request->id_kelurahan,
             'no_telpon' => $request->no_telpon,
             'email' => $request->email,
             'password' => Hash::make($request->password),

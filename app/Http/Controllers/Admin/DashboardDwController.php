@@ -34,7 +34,9 @@ class DashboardDwController extends Controller
                 'jumlah_lowongan' => ['Jumlah lowongan', 'SUM(f.jumlah_lowongan)', 'int'],
                 'jumlah_pekerja' => ['Pekerja dibutuhkan', 'SUM(f.jumlah_pekerja)', 'int'],
             ],
-            'extra' => ['label' => 'Lokasi', 'tabel' => 'dim_lokasi', 'kunci' => 'lokasi_key', 'nama' => 'nama_lokasi'],
+            // Lokasi berhierarki: Kecamatan > Kelurahan > Alamat (dim_lokasi).
+            'extra' => null,
+            'wilayah' => true,
         ],
         'upah' => [
             'judul' => 'DW2 Upah',
@@ -77,13 +79,19 @@ class DashboardDwController extends Controller
             'bulan' => $this->angka($request->query('bulan')),
             'keahlian' => $this->angka($request->query('keahlian')),
             'extra' => $cfg['extra'] ? $this->angka($request->query('extra')) : null,
+            'kec' => ($cfg['wilayah'] ?? false) ? $this->teks($request->query('kec')) : null,
+            'kel' => ($cfg['wilayah'] ?? false) ? $this->teks($request->query('kel')) : null,
         ];
+        if ($filter['kec'] === null) {
+            $filter['kel'] = null;
+        }
         if ($filter['tahun'] === null || ($filter['bulan'] !== null && ($filter['bulan'] < 1 || $filter['bulan'] > 12))) {
             $filter['bulan'] = null;
         }
 
         $dasar = ['tab' => $tab, 'tahun' => $filter['tahun'], 'bulan' => $filter['bulan'],
-            'keahlian' => $filter['keahlian'], 'extra' => $filter['extra']];
+            'keahlian' => $filter['keahlian'], 'extra' => $filter['extra'],
+            'kec' => $filter['kec'], 'kel' => $filter['kel']];
         $link = fn (array $ubah = []) => route('admin.dashboard-dw', array_filter(
             array_merge(['dw' => $tab], $this->tanpaTab($dasar), $ubah),
             fn ($v) => $v !== null && $v !== ''
@@ -123,7 +131,29 @@ class DashboardDwController extends Controller
             $jalur[] = [self::NAMA_BULAN[$filter['bulan']] ?? (string) $filter['bulan'], null];
         }
 
+        // Drill-down wilayah: klik batang kecamatan -> kelurahan -> alamat.
+        $drillWilayah = [];
+        $jalurWilayah = [];
+        if ($cfg['wilayah'] ?? false) {
+            foreach ($data['extra'] as $e) {
+                $drillWilayah[] = match ($data['tingkatWilayah']) {
+                    'kecamatan' => $link(['kec' => $e->nama, 'kel' => null]),
+                    'kelurahan' => $link(['kel' => $e->nama]),
+                    default => null,
+                };
+            }
+            $jalurWilayah = [['Semua kecamatan', $filter['kec'] === null ? null : $link(['kec' => null, 'kel' => null])]];
+            if ($filter['kec'] !== null) {
+                $jalurWilayah[] = [$filter['kec'], $filter['kel'] === null ? null : $link(['kel' => null])];
+            }
+            if ($filter['kel'] !== null) {
+                $jalurWilayah[] = [$filter['kel'], null];
+            }
+        }
+
         return view('admin.dashboard-dw', array_merge($data, [
+            'drillWilayah' => $drillWilayah,
+            'jalurWilayah' => $jalurWilayah,
             'dwError' => false,
             'daftarDw' => self::DW,
             'tab' => $tab,
@@ -193,6 +223,27 @@ class DashboardDwController extends Controller
                 ->orderBy($e['nama'])->get();
         }
 
+        // Lokasi berhierarki (DW1): tingkat mengikuti filter yang dipilih.
+        $tingkatWilayah = null;
+        $kecOpsi = collect();
+        $kelOpsi = collect();
+        if ($cfg['wilayah'] ?? false) {
+            $tingkatWilayah = $filter['kel'] !== null ? 'alamat' : ($filter['kec'] !== null ? 'kelurahan' : 'kecamatan');
+            $kolomWilayah = ['kecamatan' => 'x.kecamatan', 'kelurahan' => 'x.kelurahan', 'alamat' => 'x.nama_lokasi'][$tingkatWilayah];
+            $extra = $this->dasar($cfg, $filter)
+                ->join('dim_lokasi as x', 'x.lokasi_key', '=', 'f.lokasi_key')
+                ->selectRaw($kolomWilayah . ' AS nama, ' . $ukuranSql)
+                ->groupBy($kolomWilayah)
+                ->orderByRaw($cfg['ukuran'][$cfg['utama']][1] . ' DESC')
+                ->limit(15)
+                ->get();
+            $kecOpsi = DB::connection('dw')->table('dim_lokasi')->distinct()->orderBy('kecamatan')->pluck('kecamatan');
+            if ($filter['kec'] !== null) {
+                $kelOpsi = DB::connection('dw')->table('dim_lokasi')->where('kecamatan', $filter['kec'])
+                    ->distinct()->orderBy('kelurahan')->pluck('kelurahan');
+            }
+        }
+
         // Pilihan filter.
         $dasarTanpaFilter = fn () => DB::connection('dw')->table($cfg['fact'] . ' as f')
             ->join('dim_waktu as w', 'w.waktu_key', '=', 'f.waktu_key');
@@ -213,6 +264,9 @@ class DashboardDwController extends Controller
             'perArah' => $perArah,
             'extra' => $extra,
             'extraOpsi' => $extraOpsi,
+            'tingkatWilayah' => $tingkatWilayah,
+            'kecOpsi' => $kecOpsi,
+            'kelOpsi' => $kelOpsi,
             'tahunOpsi' => $tahunOpsi,
             'bulanOpsi' => $bulanOpsi,
             'ahliOpsi' => $ahliOpsi,
@@ -239,6 +293,13 @@ class DashboardDwController extends Controller
         if ($filter['extra'] !== null && $cfg['extra']) {
             $q->where('f.' . $cfg['extra']['kunci'], $filter['extra']);
         }
+        if (($cfg['wilayah'] ?? false) && ($filter['kec'] ?? null) !== null) {
+            $q->join('dim_lokasi as lk', 'lk.lokasi_key', '=', 'f.lokasi_key')
+                ->where('lk.kecamatan', $filter['kec']);
+            if (($filter['kel'] ?? null) !== null) {
+                $q->where('lk.kelurahan', $filter['kel']);
+            }
+        }
 
         return $q;
     }
@@ -251,6 +312,16 @@ class DashboardDwController extends Controller
         }
 
         return implode(', ', $bagian);
+    }
+
+    private function teks(mixed $nilai): ?string
+    {
+        if (! is_string($nilai)) {
+            return null;
+        }
+        $nilai = trim($nilai);
+
+        return $nilai === '' ? null : mb_substr($nilai, 0, 80);
     }
 
     private function angka(mixed $nilai): ?int

@@ -34,6 +34,8 @@ class Pekerjaan extends Model
         'deskripsi',
         'upah',
         'lokasi',
+        'id_kecamatan',
+        'id_kelurahan',
         'latitude',
         'longitude',
         'tanggal_pengerjaan',

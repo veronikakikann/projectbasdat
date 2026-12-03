@@ -492,6 +492,8 @@ class PekerjaanController extends Controller
             'lokasi' =>
                 'required|string|max:500',
 
+            ...\App\Support\Wilayah::rules(request()),
+
             'tanggal_pengerjaan' =>
                 'required|date|after_or_equal:today',
 
