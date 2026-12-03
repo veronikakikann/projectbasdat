@@ -36,7 +36,7 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 */
 
-Route::view('/', 'landing.home');
+Route::get('/', [\App\Http\Controllers\LandingController::class, 'home']);
 Route::view('/about', 'landing.about');
 Route::view('/contact', 'landing.contact')->name('contact');
 

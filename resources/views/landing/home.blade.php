@@ -11,6 +11,7 @@
         transition: opacity 0.7s ease;
     }
     .hero__slide.is-on { opacity: 1; }
+    @media (prefers-reduced-motion: reduce) { .hero__slide { transition: none; } }
     .hero__slide img { width: 100%; height: 100%; object-fit: cover; }
     .hero::after {
         content: ''; position: absolute; inset: 0; pointer-events: none;
@@ -79,6 +80,35 @@
     @keyframes match-pop { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
     @media (prefers-reduced-motion: reduce) { .map__link, .map__pulse, .map__match { animation: none; } .map__dot { display: none; } }
     @media (max-width: 860px) { .connect { grid-template-columns: 1fr; } }
+
+    /* ===== Penilaian pengguna ===== */
+    .rate__cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.3rem; margin-top: 2.6rem; }
+    .rate__card { background: #fff; border: 1px solid var(--color-border); border-radius: 14px; padding: 2rem; }
+    .rate__card--dark { background: var(--color-navy); border-color: var(--color-navy); color: #fff; }
+    .rate__label { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-ink-soft); }
+    .rate__card--dark .rate__label, .rate__card--dark .rate__meta { color: #9FB8CB; }
+    .rate__score { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.9rem; margin: 0.7rem 0 0.3rem; }
+    .rate__num { font-family: var(--font-heading); font-weight: 800; font-size: 3.8rem; line-height: 1; color: var(--color-navy); }
+    .rate__card--dark .rate__num { color: #fff; }
+    .rate__stars { color: var(--color-secondary); font-size: 1.5rem; letter-spacing: 3px; }
+    .rate__stars--off { color: #D3DDE6; }
+    .rate__card--dark .rate__stars--off { color: rgba(255, 255, 255, 0.25); }
+    .rate__meta { font-size: 0.85rem; color: var(--color-ink-soft); margin-bottom: 1.4rem; }
+    .rate__bars { display: grid; gap: 0.55rem; }
+    .rate__bar { display: grid; grid-template-columns: 1.1rem 1fr 2.4rem; gap: 0.65rem; align-items: center; font-size: 0.8rem; color: var(--color-ink-soft); }
+    .rate__card--dark .rate__bar { color: #C9D8E4; }
+    .rate__pct { text-align: right; }
+    .rate__track { height: 8px; border-radius: 99px; background: #E3EDF4; }
+    .rate__card--dark .rate__track { background: var(--color-navy-soft); }
+    .rate__fill { height: 100%; border-radius: 99px; background: var(--color-navy); }
+    .rate__card--dark .rate__fill { background: var(--color-primary); }
+    .rate__stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.3rem; margin-top: 1.4rem; }
+    .rate__stats div { border-top: 3px solid var(--color-primary-dark); padding-top: 1rem; font-size: 0.9rem; color: var(--color-ink-soft); }
+    .rate__stats strong { display: block; font-family: var(--font-heading); font-weight: 800; font-size: 2.1rem; line-height: 1; color: var(--color-navy); margin-bottom: 0.4rem; }
+    .rate__tagtitle { font-weight: 600; font-size: 0.9rem; color: var(--color-navy); margin: 2.2rem 0 0.7rem; }
+    .rate__tags { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+    .rate__tags span { background: #fff; border: 1px solid #D3E3EF; color: var(--color-navy-soft); font-size: 0.88rem; font-weight: 600; padding: 0.5rem 1.1rem; border-radius: 999px; }
+    @media (max-width: 860px) { .rate__cards, .rate__stats { grid-template-columns: 1fr; } .rate__num { font-size: 3rem; } }
 
     /* ===== Kartu keahlian ===== */
     .skills__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1rem 2rem; margin-bottom: 2.2rem; }
@@ -198,8 +228,66 @@
     </div>
 </section>
 
-{{-- ============ KEAHLIAN ============ --}}
+{{-- ============ PENILAIAN PENGGUNA ============ --}}
+@if($penilaian)
+@php
+    $kartu = [
+        ['judul' => 'Rata-rata penilaian pencari kerja', 'ket' => 'oleh pemberi kerja', 'data' => $penilaian['pencari'], 'gelap' => false],
+        ['judul' => 'Rata-rata penilaian pemberi kerja', 'ket' => 'oleh pencari kerja', 'data' => $penilaian['pemberi'], 'gelap' => true],
+    ];
+@endphp
 <section class="section">
+    <div class="container">
+        <p class="eyebrow">Penilaian pengguna</p>
+        <h2 class="section__title" style="max-width: 20ch">Dinilai langsung oleh yang bekerja bersama.</h2>
+        <p class="section__lead">Setelah setiap pekerjaan selesai, pekerja dan pemberi kerja saling memberi penilaian. Angka di bawah dihitung dari penilaian yang masuk ke Teman Kerja.</p>
+
+        <div class="rate__cards">
+            @foreach($kartu as $k)
+                @php
+                    $rata = $k['data']['rata'];
+                    $penuh = (int) round($rata);
+                @endphp
+                <div class="rate__card {{ $k['gelap'] ? 'rate__card--dark' : '' }}">
+                    <div class="rate__label">{{ $k['judul'] }}</div>
+                    <div class="rate__score">
+                        <span class="rate__num">{{ number_format($rata, 1, ',', '.') }}</span>
+                        <span class="rate__stars" role="img" aria-label="{{ number_format($rata, 1, ',', '.') }} dari 5 bintang">{{ str_repeat('★', $penuh) }}<span class="rate__stars--off">{{ str_repeat('★', 5 - $penuh) }}</span></span>
+                    </div>
+                    <div class="rate__meta">dari {{ $k['data']['jumlah'] }} penilaian {{ $k['ket'] }}</div>
+                    <div class="rate__bars">
+                        @foreach($k['data']['sebaran'] as $bintang => $persen)
+                            <div class="rate__bar">
+                                <span>{{ $bintang }}</span>
+                                <div class="rate__track"><div class="rate__fill" style="width: {{ $persen }}%"></div></div>
+                                <span class="rate__pct">{{ $persen }}%</span>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @endforeach
+        </div>
+
+        <div class="rate__stats">
+            <div><strong>{{ $penilaian['total'] }}</strong>penilaian dari kedua pihak</div>
+            <div><strong>{{ $penilaian['selesai'] }}</strong>pekerjaan telah diselesaikan</div>
+            <div><strong>{{ $penilaian['persen4'] }}%</strong>penilaian bernilai 4 bintang ke atas</div>
+        </div>
+
+        @if(count($penilaian['kategori']) > 0)
+            <p class="rate__tagtitle">Yang sering disebut pengguna</p>
+            <div class="rate__tags">
+                @foreach($penilaian['kategori'] as $kat)
+                    <span>{{ $kat }}</span>
+                @endforeach
+            </div>
+        @endif
+    </div>
+</section>
+@endif
+
+{{-- ============ KEAHLIAN ============ --}}
+<section class="section section--tint">
     <div class="container">
         <div class="skills__head">
             <div>
@@ -248,7 +336,6 @@
         var box = document.getElementById('heroDots');
         var hero = document.getElementById('hero');
         var i = 0, timer = null, dots = [];
-        var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
         slides.forEach(function (_, n) {
             var d = document.createElement('button');
@@ -265,7 +352,7 @@
             slides[i].classList.add('is-on'); dots[i].classList.add('is-on');
         }
         function next() { show((i + 1) % slides.length); }
-        function start() { if (!reduce && !timer) { timer = setInterval(next, 2000); } }
+        function start() { if (!timer) { timer = setInterval(next, 2000); } }
         function stop() { clearInterval(timer); timer = null; }
         function restart() { stop(); start(); }
 
