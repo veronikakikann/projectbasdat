@@ -4,7 +4,6 @@
 
 <head>
 
-```
 <meta charset="UTF-8">
 
 <meta
@@ -33,6 +32,11 @@
 <link
     rel="stylesheet"
     href="{{ asset('css/teman-kerja.css') }}"
+>
+
+<link
+    rel="stylesheet"
+    href="{{ asset('css/auth.css') }}"
 >
 
 <link
@@ -70,7 +74,6 @@
         font-weight: 600;
     }
 </style>
-```
 
 </head>
 
@@ -78,29 +81,28 @@
 
 <div class="auth-page">
 
-```
 <div class="auth-card">
 
-    <aside class="auth-aside">
+    <aside class="auth-aside" style="--aside-img: url('{{ asset('img/landing/hero-1.jpg') }}')">
 
         <a
             href="/"
             class="auth-brand"
         >
-            Teman <span>Kerja</span>
+            Teman<span>Kerja</span>
         </a>
 
         <div>
 
             <h2>
-                Mulai cari kerja atau
-                <em>cari pekerja</em>
+                Mulai mencari kerja atau
+                <em>mencari pekerja</em>
                 hari ini.
             </h2>
 
             <p>
                 Daftar sebagai pencari kerja atau pemberi kerja.
-                Akunmu akan diverifikasi admin sebelum dapat digunakan sepenuhnya.
+                Akun Anda akan diverifikasi admin sebelum dapat digunakan sepenuhnya.
             </p>
 
         </div>
@@ -577,7 +579,6 @@
     </main>
 
 </div>
-```
 
 </div>
 

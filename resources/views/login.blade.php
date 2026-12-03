@@ -8,15 +8,16 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/teman-kerja.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/auth.css') }}">
 </head>
 <body>
 <div class="auth-page">
 <div class="auth-card">
-    <aside class="auth-aside">
-        <a href="/" class="auth-brand">Teman <span>Kerja</span></a>
+    <aside class="auth-aside" style="--aside-img: url('{{ asset('img/landing/hero-2.jpg') }}')">
+        <a href="/" class="auth-brand">Teman<span>Kerja</span></a>
         <div>
-            <h2>Temukan kerja. <em>Temukan orang yang tepat.</em></h2>
-            <p>Teman Kerja mempertemukan pencari kerja dan pemberi kerja harian di sekitar kamu tanpa proses yang rumit.</p>
+            <h2>Pekerjaan harian, <em>dipertemukan dengan tepercaya.</em></h2>
+            <p>Masuk untuk mengelola lowongan, lamaran, dan pekerjaan Anda di Teman Kerja.</p>
         </div>
     </aside>
     <main class="auth-main">
