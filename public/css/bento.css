@@ -33,7 +33,11 @@ body.bento--fixed .sidebar {
 body.bento--fixed .main-wrapper { margin-left: 272px; }
 
 body.bento .top-nav,
-body.bento .topbar { background: transparent; }
+body.bento .topbar { background: var(--bt-bg); }
+/* Bilah judul menempel di atas: beri latar solid agar isi halaman tidak tembus ke judul saat scroll */
+body.bento .top-nav { position: sticky; top: 0; z-index: 20; }
+/* Beberapa halaman memakai kelas .page-header untuk gaya sendiri; jangan ikut mengubah judul di bilah atas */
+body.bento .top-nav .page-header { display: block; margin: 0; padding: 0; }
 body.bento--flex .top-nav { padding: 0.4rem 0.5rem 1rem; }
 body.bento--flex .content-area { padding: 0 0.5rem 1.5rem; }
 body.bento--fixed .topbar { padding: 0 1rem 0 0.5rem; margin-top: 0.2rem; }
