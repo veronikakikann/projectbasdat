@@ -3,8 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Lamaran;
+use App\Models\Notifikasi;
+use App\Support\StatusChat;
 use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -27,13 +30,12 @@ class LamaranChatController extends Controller
         $filter = is_string($filter) && isset($filters[$filter]) ? $filter : 'semua';
         $today = today()->toDateString();
 
-        $threads = Lamaran::select('lamaran.*')
+        $threads = StatusChat::percakapan($role, $userId)->select('lamaran.*')
             ->with(['pencariKerja', 'pekerjaan.pemberiKerja'])
-            ->whereIn('lamaran.status_lamaran', ['diterima', 'selesai'])
-            ->when(
-                $role === 'pemberi_kerja',
-                fn ($query) => $query->whereHas('pekerjaan', fn ($job) => $job->where('id_pemberi', $userId)),
-                fn ($query) => $query->where('lamaran.id_pencari', $userId)
+            ->selectSub(
+                StatusChat::belumDibaca($role)->selectRaw('COUNT(*)')
+                    ->whereColumn('pesan_lamaran.id_lamaran', 'lamaran.id_lamaran'),
+                'belum_dibaca'
             )
             ->selectSub(
                 DB::table('pesan_lamaran')->selectRaw('MAX(dikirim_pada)')
@@ -56,11 +58,15 @@ class LamaranChatController extends Controller
     {
         $role = $this->authorizeParticipant($lamaran);
         $lamaran->loadMissing(['pencariKerja', 'pekerjaan.pemberiKerja', 'buktiPenyelesaian']);
+        $messages = $this->messages($lamaran);
+        $baru = $this->pesanBaru($messages, $role);
+        StatusChat::baca($lamaran, $role, (int) session('user_id'), $baru);
 
         return view('lamaran-chat.show', [
             'lamaran' => $lamaran,
             'role' => $role,
-            'messages' => $this->messages($lamaran),
+            'messages' => $messages,
+            'baru' => $baru,
             'chatTertutup' => $this->chatTertutup($lamaran),
         ]);
     }
@@ -69,12 +75,34 @@ class LamaranChatController extends Controller
     {
         $role = $this->authorizeParticipant($lamaran);
 
+        $messages = $this->messages($lamaran);
+
         return response()->view('lamaran-chat.pesan', [
             'lamaran' => $lamaran,
-            'messages' => $this->messages($lamaran),
+            'messages' => $messages,
+            'baru' => $this->pesanBaru($messages, $role),
             'role' => $role,
         ])->header('Cache-Control', 'private, no-store')
+            ->header('X-Chat-Latest', (string) ($messages->items()[0]->id_pesan ?? 0))
             ->header('X-Chat-Closed', $this->chatTertutup($lamaran) ? '1' : '0');
+    }
+
+    public function ringkasan(): JsonResponse
+    {
+        return response()->json(StatusChat::ringkasan(session('role'), (int) session('user_id')))
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    public function baca(Request $request, Lamaran $lamaran): JsonResponse
+    {
+        $role = $this->authorizeParticipant($lamaran);
+        $data = $request->validate([
+            'pesan' => ['required', 'array', 'list', 'max:50'],
+            'pesan.*' => ['integer', 'min:1', 'distinct'],
+        ]);
+        StatusChat::baca($lamaran, $role, (int) session('user_id'), $data['pesan']);
+
+        return response()->json(['ok' => true]);
     }
 
     public function store(Request $request, Lamaran $lamaran): RedirectResponse
@@ -90,12 +118,21 @@ class LamaranChatController extends Controller
                 'pesan' => ['required', 'string', 'max:2000'],
             ]);
 
-            DB::table('pesan_lamaran')->insert([
+            $pesanId = DB::table('pesan_lamaran')->insertGetId([
                 'id_lamaran' => $current->getKey(),
                 'peran_pengirim' => $role,
                 'pesan' => $data['pesan'],
                 'dikirim_pada' => now(),
-            ]);
+            ], 'id_pesan');
+
+            $penerimaPencari = $role === 'pemberi_kerja';
+            Notifikasi::kirim(
+                $penerimaPencari ? (int) $current->id_pencari : (int) $current->pekerjaan->id_pemberi,
+                $penerimaPencari ? 'pencari_kerja' : 'pemberi_kerja',
+                'Pesan baru dari '.session('user_name', 'lawan chat').' tentang "'.$current->pekerjaan->nama_pekerjaan.'".',
+                route('lamaran.chat.show', $current, false),
+                'chat:'.$pesanId
+            );
         });
 
         return to_route('lamaran.chat.show', $lamaran);
@@ -126,6 +163,13 @@ class LamaranChatController extends Controller
             && Lamaran::whereKey($lamaran->getKey())
                 ->whereRaw(self::CHAT_SELESAI, [today()->toDateString()])
                 ->exists();
+    }
+
+    private function pesanBaru(CursorPaginator $messages, string $role): array
+    {
+        return collect($messages->items())
+            ->filter(fn ($message) => $message->peran_pengirim !== $role && $message->dibaca_pada === null)
+            ->pluck('id_pesan')->map(fn ($id) => (int) $id)->values()->all();
     }
 
     private function messages(Lamaran $lamaran): CursorPaginator

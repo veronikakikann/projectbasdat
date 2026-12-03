@@ -65,6 +65,16 @@
         background: var(--color-surface);
     }
 
+    .chat-unread-divider {
+        align-self: center;
+        padding: .35rem .75rem;
+        background: #dff3e9;
+        border-radius: 1rem;
+        color: #14583b;
+        font-size: .875rem;
+        font-weight: 700;
+    }
+
     .chat-message-own {
         align-self: flex-end;
         border-color: var(--color-primary);
@@ -134,7 +144,9 @@
     @endif
 
     <div id="chat-history" class="chat-history" tabindex="0" aria-label="Riwayat chat"
-        data-feed="{{ route('lamaran.chat.pesan', $lamaran) }}">
+        data-feed="{{ route('lamaran.chat.pesan', $lamaran) }}"
+        data-read="{{ route('lamaran.chat.baca', $lamaran) }}"
+        data-latest="{{ $messages->items()[0]->id_pesan ?? 0 }}">
         @include('lamaran-chat.pesan')
     </div>
 
@@ -160,6 +172,27 @@
         (() => {
             const history = document.getElementById('chat-history');
             const composer = document.getElementById('chat-composer');
+            const csrfToken = @json(csrf_token());
+            let latest = history.dataset.latest;
+
+            async function readVisibleMessages() {
+                const unread = [...history.querySelectorAll('[data-unread-id]')];
+                if (!unread.length) return;
+
+                const response = await fetch(history.dataset.read, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken,
+                    },
+                    body: JSON.stringify({ pesan: unread.map(message => Number(message.dataset.unreadId)) }),
+                });
+                if (response.ok && !response.redirected) {
+                    unread.forEach(message => message.removeAttribute('data-unread-id'));
+                    document.dispatchEvent(new Event('bursa-inbox-update'));
+                }
+            }
             let closed = false;
             const atBottom = () => history.scrollHeight - history.clientHeight - history.scrollTop < 32;
             const scrollToLatest = () => { history.scrollTop = history.scrollHeight; };
@@ -176,11 +209,13 @@
                         composer.remove();
                         document.getElementById('chat-closed').hidden = false;
                     }
-                    const messages = await response.text();
-                    if (history.innerHTML.trim() !== messages.trim() && atBottom() && !history.contains(document.activeElement)) {
-                        history.innerHTML = messages;
+                    const newLatest = response.headers.get('X-Chat-Latest');
+                    if (newLatest !== latest && atBottom() && !history.contains(document.activeElement)) {
+                        history.innerHTML = await response.text();
+                        latest = newLatest;
                         scrollToLatest();
                     }
+                    if (atBottom()) await readVisibleMessages();
                 } catch {
                     // Keep the current conversation visible when the connection drops.
                 } finally {

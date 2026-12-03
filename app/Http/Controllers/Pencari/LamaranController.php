@@ -151,7 +151,8 @@ class LamaranController extends Controller
                     .' mengajukan lamaran untuk pekerjaan "'
                     .$pekerjaan->nama_pekerjaan
                     .'".',
-                    route('pemberi.pelamar.index', $pekerjaan, false).'#lamaran-'.$lamaran->getKey()
+                    route('pemberi.pelamar.index', $pekerjaan, false).'#lamaran-'.$lamaran->getKey(),
+                    'lamaran:diajukan:'.$lamaran->getKey()
                 );
 
                 return null;

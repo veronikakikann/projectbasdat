@@ -492,7 +492,7 @@
             <li class="nav-item">
                 <a href="{{ route('lamaran.chat.index') }}" class="nav-link {{ request()->routeIs('lamaran.chat.*') ? 'active' : '' }}">
                     <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 11.5a7.5 7.5 0 0 1-7.5 7.5H8l-5 3v-5a7.5 7.5 0 0 1-2-5.5A7.5 7.5 0 0 1 8.5 4h5a7.5 7.5 0 0 1 7.5 7.5Z"/><path d="M7 11.5h8"/></svg>
-                    Chat
+                    Chat <span class="bursa-count" data-inbox-chat hidden></span>
                 </a>
             </li>
         </ul>
@@ -547,6 +547,7 @@
                     <button
                         type="button"
                         class="btn-notif"
+                        aria-label="Notifikasi"
                         onclick="toggleDropdown('notifMenu')"
                     >
                         <svg
@@ -561,7 +562,7 @@
                             <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
                         </svg>
 
-                        <span class="notif-dot"></span>
+                        <span class="bursa-count bursa-count--bell" data-inbox-notification hidden></span>
                     </button>
 
                     <div
@@ -692,5 +693,6 @@
 
     </script>
 
+    @include('partials.status-pesan')
 </body>
 </html>

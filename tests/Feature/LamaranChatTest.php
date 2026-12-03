@@ -4,8 +4,11 @@ namespace Tests\Feature;
 
 use App\Models\BuktiPenyelesaian;
 use App\Models\Lamaran;
+use App\Models\Notifikasi;
 use App\Models\PemberiKerja;
 use App\Models\PencariKerja;
+use App\Models\Rating;
+use Database\Seeders\NotifikasiDummySeeder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -186,6 +189,112 @@ class LamaranChatTest extends TestCase
             'tanggal_selesai' => '2026-12-03',
         ]);
         $this->get(route('lamaran.chat.show', $lamaran))->assertOk()->assertSee('Kirim Pesan');
+    }
+
+    public function test_new_messages_are_counted_notified_and_marked_only_for_the_recipient(): void
+    {
+        $lamaran = Lamaran::factory()->create(['status_lamaran' => 'diterima']);
+        $employer = $lamaran->pekerjaan->pemberiKerja;
+        $worker = $lamaran->pencariKerja;
+        $room = route('lamaran.chat.show', $lamaran);
+
+        $this->loginAs('pemberi_kerja', $employer);
+        foreach (['Pesan pertama', 'Pesan kedua', 'Pesan ketiga'] as $text) {
+            $this->post(route('lamaran.chat.store', $lamaran), ['pesan' => $text])->assertRedirect($room);
+        }
+        $this->getJson(route('lamaran.chat.ringkasan'))->assertJsonPath('chat', 0)->assertJsonPath('notifikasi', 0);
+
+        $this->loginAs('pencari_kerja', $worker);
+        $this->getJson(route('lamaran.chat.ringkasan'))
+            ->assertJsonPath('chat', 3)->assertJsonPath('notifikasi', 3)
+            ->assertJsonPath('per_chat.'.$lamaran->getKey(), 3);
+        $this->get(route('lamaran.chat.index'))->assertOk()->assertSee('3 pesan belum terbaca');
+        $this->get(route('lamaran.chat.pesan', $lamaran))->assertOk()
+            ->assertSeeInOrder(['3 pesan belum terbaca', 'Pesan pertama', 'Pesan kedua', 'Pesan ketiga']);
+        $this->getJson(route('lamaran.chat.ringkasan'))->assertJsonPath('chat', 3);
+        $this->get($room)->assertOk()->assertSeeInOrder(['3 pesan belum terbaca', 'Pesan pertama', 'Pesan ketiga']);
+        $this->getJson(route('lamaran.chat.ringkasan'))->assertJsonPath('chat', 0)->assertJsonPath('notifikasi', 0);
+        $this->get($room)->assertOk()->assertDontSee('3 pesan belum terbaca');
+
+        $this->post(route('lamaran.chat.store', $lamaran), ['pesan' => 'Balasan pekerja'])->assertRedirect($room);
+        $balasanId = DB::table('pesan_lamaran')->where('pesan', 'Balasan pekerja')->value('id_pesan');
+        $this->postJson(route('lamaran.chat.baca', $lamaran), ['pesan' => [$balasanId]])->assertOk();
+        $this->assertDatabaseHas('pesan_lamaran', ['id_pesan' => $balasanId, 'dibaca_pada' => null]);
+        $this->loginAs('pemberi_kerja', PemberiKerja::factory()->create());
+        $this->postJson(route('lamaran.chat.baca', $lamaran), ['pesan' => [$balasanId]])->assertForbidden();
+        $this->loginAs('pemberi_kerja', $employer);
+        $this->getJson(route('lamaran.chat.ringkasan'))->assertJsonPath('chat', 1)->assertJsonPath('notifikasi', 1);
+        $this->postJson(route('lamaran.chat.baca', $lamaran), ['pesan' => [$balasanId]])->assertOk();
+        $this->getJson(route('lamaran.chat.ringkasan'))->assertJsonPath('chat', 0)->assertJsonPath('notifikasi', 0);
+    }
+
+    public function test_worker_sees_the_rejection_reason_and_demo_history_is_not_duplicated(): void
+    {
+        $lamaran = Lamaran::factory()->create();
+        $lamaran->pencariKerja->update(['nik' => '9999123400000001']);
+        $lamaran->pekerjaan->pemberiKerja->update(['nik' => '9999123400000002']);
+        $this->loginAs('pemberi_kerja', $lamaran->pekerjaan->pemberiKerja);
+
+        $url = route('pemberi.lamaran.update', $lamaran);
+        $this->patch($url, ['status_lamaran' => 'ditolak'])->assertSessionHasErrors('alasan_penolakan');
+        $this->assertSame('menunggu', $lamaran->fresh()->status_lamaran);
+        $this->patch($url, [
+            'status_lamaran' => 'ditolak',
+            'alasan_penolakan' => 'Jadwal tidak sesuai dengan kebutuhan lowongan.',
+        ])->assertSessionHasNoErrors();
+
+        $this->seed(NotifikasiDummySeeder::class);
+        $this->seed(NotifikasiDummySeeder::class);
+        $this->assertDatabaseCount('notifikasi', 2);
+        $this->assertDatabaseHas('notifikasi', [
+            'kunci_aktivitas' => 'lamaran:diajukan:'.$lamaran->getKey(),
+            'status_baca' => true,
+        ]);
+
+        $this->loginAs('pencari_kerja', $lamaran->pencariKerja);
+        foreach ([route('pencari.lamaran-saya'), route('pekerjaan.show', $lamaran->pekerjaan), route('pencari.notifikasi')] as $page) {
+            $this->get($page)->assertOk()->assertSee('Jadwal tidak sesuai dengan kebutuhan lowongan.');
+        }
+        $this->assertSame('Jadwal tidak sesuai dengan kebutuhan lowongan.', $lamaran->fresh()->alasan_penolakan);
+    }
+
+    public function test_each_role_can_edit_its_rating_only_on_the_day_it_was_given(): void
+    {
+        $lamaran = Lamaran::factory()->create(['status_lamaran' => 'selesai']);
+        $employer = $lamaran->pekerjaan->pemberiKerja;
+        $worker = $lamaran->pencariKerja;
+        $roles = [
+            'pemberi_kerja' => [$employer, 'pemberi', 'pemberi_ke_pekerja', $worker, 'pencari_kerja'],
+            'pencari_kerja' => [$worker, 'pencari', 'pekerja_ke_pemberi', $employer, 'pemberi_kerja'],
+        ];
+
+        $this->travelTo(Carbon::parse('2026-12-03 23:30:00', 'Asia/Jakarta'));
+        foreach ($roles as $role => [$sender, $name, $arah, $recipient, $recipientRole]) {
+            $this->loginAs($role, $sender);
+            $this->post(route($name.'.rating.store', $lamaran), ['skor' => 5, 'kategori_komentar' => 'Komentar awal'])
+                ->assertSessionHasNoErrors();
+            $rating = Rating::where('arah_rating', $arah)->sole();
+            $this->assertDatabaseHas('notifikasi', [
+                'tipe_user' => $recipientRole,
+                'id_user' => $recipient->getKey(),
+                'kunci_aktivitas' => 'rating:'.$rating->getKey(),
+            ]);
+            $this->get(route($name.'.rating.form', $lamaran))->assertOk()
+                ->assertSee(route($name.'.rating.update', $rating))->assertSee('Simpan Rating');
+            $this->put(route($name.'.rating.update', $rating), ['skor' => 4, 'kategori_komentar' => 'Komentar diperbaiki'])
+                ->assertSessionHasNoErrors();
+        }
+
+        $this->travelTo(Carbon::parse('2026-12-04 00:00:00', 'Asia/Jakarta'));
+        foreach ($roles as $role => [$sender, $name, $arah]) {
+            $this->loginAs($role, $sender);
+            $rating = Rating::where('arah_rating', $arah)->sole();
+            $this->get(route($name.'.rating.form', $lamaran))->assertOk()
+                ->assertSee('Rating terkunci sejak H+1')->assertSee('Komentar diperbaiki')->assertDontSee('Simpan Rating');
+            $this->put(route($name.'.rating.update', $rating), ['skor' => 1])->assertSessionHasErrors('skor');
+            $this->assertSame(4, (int) $rating->fresh()->skor);
+        }
+        $this->assertSame(2, Notifikasi::count());
     }
 
     private function loginAs(string $role, Model $account): void

@@ -428,12 +428,17 @@ Route::get('/chat', [LamaranChatController::class, 'index'])
     ->middleware('role:pemberi_kerja,pencari_kerja')
     ->name('lamaran.chat.index');
 
+Route::get('/chat/ringkasan', [LamaranChatController::class, 'ringkasan'])
+    ->middleware('role:pemberi_kerja,pencari_kerja')
+    ->name('lamaran.chat.ringkasan');
+
 Route::middleware('role:pemberi_kerja,pencari_kerja')
     ->prefix('lamaran/{lamaran:id_lamaran}/chat')
     ->name('lamaran.chat.')
     ->group(function (): void {
         Route::get('/', [LamaranChatController::class, 'show'])->name('show');
         Route::get('/pesan', [LamaranChatController::class, 'pesan'])->name('pesan');
+        Route::post('/baca', [LamaranChatController::class, 'baca'])->name('baca');
         Route::post('/', [LamaranChatController::class, 'store'])->name('store');
     });
 

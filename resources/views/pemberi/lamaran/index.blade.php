@@ -519,33 +519,23 @@
                                 && $l->pekerjaan->status_pekerjaan === 'tersedia'
                             )
 
-                                {{-- TOLAK --}}
-                                <form
-                                    action="{{ route('pemberi.lamaran.update', $l->id_lamaran) }}"
-                                    method="POST"
-                                    style="margin: 0;"
-                                    onsubmit="return confirm('Yakin ingin menolak pelamar ini?');"
-                                >
-
-                                    @csrf
-
-                                    @method('PATCH')
-
-                                    <input
-                                        type="hidden"
-                                        name="status_lamaran"
-                                        value="ditolak"
-                                    >
-
-                                    <button
-                                        type="submit"
-                                        class="btn-action btn-tolak"
-                                    >
-                                        Tolak
-                                    </button>
-
-                                </form>
-
+                                <details class="lamaran-rejection"
+                                    @if((int) old('lamaran_ditolak') === $l->id_lamaran && $errors->has('alasan_penolakan')) open @endif>
+                                    <summary class="btn-action btn-tolak">Tolak</summary>
+                                    <form action="{{ route('pemberi.lamaran.update', $l) }}" method="POST">
+                                        @csrf
+                                        @method('PATCH')
+                                        <input type="hidden" name="status_lamaran" value="ditolak">
+                                        <input type="hidden" name="lamaran_ditolak" value="{{ $l->id_lamaran }}">
+                                        <label for="alasan-{{ $l->id_lamaran }}">Alasan penolakan</label>
+                                        <textarea id="alasan-{{ $l->id_lamaran }}" name="alasan_penolakan"
+                                            rows="3" maxlength="1000" required>{{ (int) old('lamaran_ditolak') === $l->id_lamaran ? old('alasan_penolakan') : '' }}</textarea>
+                                        @if((int) old('lamaran_ditolak') === $l->id_lamaran)
+                                            @error('alasan_penolakan') <p role="alert">{{ $message }}</p> @enderror
+                                        @endif
+                                        <button type="submit" class="btn-action btn-tolak">Konfirmasi Tolak</button>
+                                    </form>
+                                </details>
 
                                 {{-- TERIMA --}}
                                 <form

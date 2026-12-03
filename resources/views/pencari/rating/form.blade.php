@@ -1,6 +1,6 @@
 @extends('pencari.layout')
 
-@section('title', 'Beri Rating Pemberi Kerja')
+@section('title', $rating ? ($rating->bisaDiedit() ? 'Edit Rating' : 'Lihat Rating') : 'Beri Rating Pemberi Kerja')
 
 @section('content')
 
@@ -270,12 +270,21 @@
 
     </div>
 
+    @if($rating && !$rating->bisaDiedit())
+        <div class="revision-note">
+            <strong>Rating terkunci sejak H+1</strong>
+            <p>★ {{ $rating->skor }} / 5</p>
+            <p>{{ filled($rating->kategori_komentar) ? $rating->kategori_komentar : 'Tanpa komentar' }}</p>
+        </div>
+        <a class="btn-back" href="{{ route('pencari.lamaran-saya') }}">Kembali</a>
+    @else
     <form
-        action="{{ route('pencari.rating.store', $lamaran->id_lamaran) }}"
+        action="{{ $rating ? route('pencari.rating.update', $rating) : route('pencari.rating.store', $lamaran->id_lamaran) }}"
         method="POST"
     >
 
         @csrf
+        @if($rating) @method('PUT') @endif
 
         <div class="form-group">
 
@@ -362,6 +371,7 @@
         </div>
 
     </form>
+    @endif
 
 </div>
 

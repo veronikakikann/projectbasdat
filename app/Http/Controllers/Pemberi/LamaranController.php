@@ -60,9 +60,12 @@ class LamaranController extends Controller
     // Terima / tolak lamaran, dengan memperhatikan kapasitas (item 15 & 16)
     public function update(Request $request, Lamaran $lamaran)
     {
-        $request->validate(['status_lamaran' => 'required|in:diterima,ditolak']);
+        $data = $request->validate([
+            'status_lamaran' => 'required|in:diterima,ditolak',
+            'alasan_penolakan' => 'required_if:status_lamaran,ditolak|nullable|string|max:1000',
+        ], ['alasan_penolakan.required_if' => 'Isi alasan penolakan agar pelamar bisa membacanya.']);
 
-        $error = DB::transaction(function () use ($request, $lamaran) {
+        $error = DB::transaction(function () use ($data, $lamaran) {
             // Kunci baris supaya dua klik "Terima" bersamaan tidak melewati kuota
             $p = Pekerjaan::lockForUpdate()->findOrFail($lamaran->id_pekerjaan);
 
@@ -80,10 +83,14 @@ class LamaranController extends Controller
 
             $judul = '"'.$p->nama_pekerjaan.'"';
 
-            if ($request->status_lamaran === 'ditolak') {
-                $l->update(['status_lamaran' => 'ditolak']);
+            if ($data['status_lamaran'] === 'ditolak') {
+                $alasan = $data['alasan_penolakan'];
+                $l->update(['status_lamaran' => 'ditolak', 'alasan_penolakan' => $alasan]);
 
-                Notifikasi::kirim($l->id_pencari, 'pencari_kerja', 'Lamaranmu untuk '.$judul.' ditolak.', route('pekerjaan.show', $p, false));
+                Notifikasi::kirim(
+                    $l->id_pencari, 'pencari_kerja', 'Lamaranmu untuk '.$judul.' ditolak. Alasan: '.$alasan,
+                    route('pekerjaan.show', $p, false), 'lamaran:ditolak:'.$l->getKey()
+                );
 
                 return null;
             }
@@ -95,7 +102,7 @@ class LamaranController extends Controller
 
             $l->update(['status_lamaran' => 'diterima']);
 
-            Notifikasi::kirim($l->id_pencari, 'pencari_kerja', 'Lamaranmu untuk '.$judul.' diterima!', route('pekerjaan.show', $p, false));
+            Notifikasi::kirim($l->id_pencari, 'pencari_kerja', 'Lamaranmu untuk '.$judul.' diterima!', route('pekerjaan.show', $p, false), 'lamaran:diterima:'.$l->getKey());
 
             // Kuota terpenuhi -> lowongan PENUH, sisa pelamar otomatis ditolak
             if ($p->jumlahDiterima() >= $p->jumlah_pekerja) {

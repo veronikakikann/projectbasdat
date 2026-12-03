@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Pencari;
 
 use App\Http\Controllers\Controller;
 use App\Models\Lamaran;
+use App\Models\Notifikasi;
 use App\Models\Rating;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -33,13 +34,19 @@ class RatingController extends Controller
             if (Rating::where('id_lamaran', $current->id_lamaran)->where('arah_rating', self::ARAH)->exists()) {
                 throw ValidationException::withMessages(['skor' => 'Rating untuk transaksi ini sudah diberikan.']);
             }
-            Rating::create($data + [
+            $rating = Rating::create($data + [
                 'id_lamaran' => $current->id_lamaran,
                 'arah_rating' => self::ARAH,
                 'pemberi_rating' => session('user_id'),
                 'penerima_rating' => $current->pekerjaan->id_pemberi,
                 'tanggal_rating' => now(),
             ]);
+            Notifikasi::kirim(
+                (int) $current->pekerjaan->id_pemberi, 'pemberi_kerja',
+                'Kamu menerima rating baru untuk "'.$current->pekerjaan->nama_pekerjaan.'".',
+                route('pemberi.profil.show', [], false),
+                'rating:'.$rating->getKey()
+            );
         });
 
         return redirect()->route('pencari.lamaran-saya')->with('success', 'Rating berhasil disimpan.');
@@ -55,7 +62,7 @@ class RatingController extends Controller
             abort_unless($current->arah_rating === self::ARAH
                 && (int) $current->pemberi_rating === (int) session('user_id'), 403);
             if (! $current->bisaDiedit()) {
-                throw ValidationException::withMessages(['skor' => 'Batas waktu edit rating (24 jam) sudah lewat.']);
+                throw ValidationException::withMessages(['skor' => 'Rating sudah dikunci mulai H+1. Ulasan tetap bisa dilihat.']);
             }
             $current->update($data);
         });

@@ -234,7 +234,7 @@
             </a>
             <a href="{{ route('lamaran.chat.index') }}" class="menu-item {{ request()->routeIs('lamaran.chat.*') ? 'is-active' : '' }}">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a7.5 7.5 0 0 1-7.5 7.5H8l-5 3v-5a7.5 7.5 0 0 1-2-5.5A7.5 7.5 0 0 1 8.5 4h5a7.5 7.5 0 0 1 7.5 7.5Z"/><path d="M7 11.5h8"/></svg>
-                Chat
+                Chat <span class="bursa-count" data-inbox-chat hidden></span>
             </a>
         </nav>
 
@@ -252,9 +252,9 @@
             <div class="nav-actions">
                 <!-- Dropdown Notifikasi -->
                 <div class="dropdown">
-                    <button class="icon-btn" onclick="toggleDropdown('notifMenu')">
+                    <button class="icon-btn" aria-label="Notifikasi" onclick="toggleDropdown('notifMenu')">
                         <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
-                        <span style="position: absolute; top: 0; right: 0; background: #EF4444; width: 10px; height: 10px; border-radius: 50%; border: 2px solid white;"></span>
+                        <span class="bursa-count bursa-count--bell" data-inbox-notification hidden></span>
                     </button>
                     <div id="notifMenu" class="dropdown-menu">
                         <a href="{{ route('pemberi.notifikasi.index') }}" class="dropdown-item">Lihat Semua Notifikasi</a>
@@ -303,5 +303,6 @@
             }
         }
     </script>
+    @include('partials.status-pesan')
 </body>
 </html>

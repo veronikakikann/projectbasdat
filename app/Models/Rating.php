@@ -15,9 +15,6 @@ class Rating extends Model
 
     public $timestamps = false;
 
-    // Rating hanya boleh diedit dalam X jam setelah dibuat
-    public const BATAS_EDIT_JAM = 24;
-
     protected $fillable = [
         'id_lamaran',
         'pemberi_rating',
@@ -34,7 +31,7 @@ class Rating extends Model
 
     public function bisaDiedit(): bool
     {
-        return $this->tanggal_rating->copy()->addHours(self::BATAS_EDIT_JAM)->isFuture();
+        return $this->tanggal_rating->isSameDay(today());
     }
 
     public function lamaran()

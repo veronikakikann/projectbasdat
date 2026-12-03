@@ -19,6 +19,7 @@ class Notifikasi extends Model
         'tautan',
         'status_baca',
         'tanggal',
+        'kunci_aktivitas',
     ];
 
     protected $casts = [
@@ -44,12 +45,14 @@ class Notifikasi extends Model
         string $tipeUser,
         string $pesan,
         ?string $tautan = null,
+        ?string $kunciAktivitas = null,
     ): self {
         return static::create([
             'id_user' => $idUser,
             'tipe_user' => $tipeUser,
             'isi_pesan' => $pesan,
             'tautan' => $tautan,
+            'kunci_aktivitas' => $kunciAktivitas,
             'status_baca' => false,
             'tanggal' => now(),
         ]);

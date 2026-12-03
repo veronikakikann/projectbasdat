@@ -1,6 +1,7 @@
 @php
     $roomUrl = route('lamaran.chat.show', $lamaran);
     $contactRole = $role === 'pemberi_kerja' ? 'Pencari Kerja' : 'Pemberi Kerja';
+    $awalPesanBaru = $baru === [] ? null : min($baru);
 @endphp
 
 @if($messages->nextCursor() || $messages->previousCursor())
@@ -16,7 +17,11 @@
 @endif
 
 @forelse(collect($messages->items())->reverse() as $message)
-    <article class="chat-message {{ $message->peran_pengirim === $role ? 'chat-message-own' : '' }}">
+    @if((int) $message->id_pesan === $awalPesanBaru)
+        <p class="chat-unread-divider" role="status">{{ count($baru) }} pesan belum terbaca</p>
+    @endif
+    <article class="chat-message {{ $message->peran_pengirim === $role ? 'chat-message-own' : '' }}"
+        @if(in_array((int) $message->id_pesan, $baru, true)) data-unread-id="{{ $message->id_pesan }}" @endif>
         <div class="chat-message-meta">
             @php($sentAt = \Illuminate\Support\Carbon::parse($message->dikirim_pada))
             <strong>{{ $message->peran_pengirim === $role ? 'Anda' : $contactRole }}</strong>

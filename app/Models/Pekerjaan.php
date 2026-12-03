@@ -95,6 +95,7 @@ class Pekerjaan extends Model
         foreach ($menunggu as $lamaran) {
             $lamaran->update([
                 'status_lamaran' => 'ditolak',
+                'alasan_penolakan' => $alasan,
             ]);
 
             Notifikasi::kirim(
@@ -105,7 +106,8 @@ class Pekerjaan extends Model
                 '" ditolak karena '.
                 $alasan.
                 '.',
-                route('pekerjaan.show', $this, false)
+                route('pekerjaan.show', $this, false),
+                'lamaran:ditolak:'.$lamaran->getKey()
             );
         }
 

@@ -21,6 +21,7 @@ class Lamaran extends Model
         'status_lamaran',
         'tanggal_submit',
         'tanggal_selesai',
+        'alasan_penolakan',
     ];
 
     /**

@@ -82,6 +82,8 @@
             </div>
             <div class="chat-list-meta">
                 <strong>{{ $thread->chat_tertutup ? 'Selesai' : 'Aktif' }}</strong>
+                <span class="bursa-count" data-chat-count="{{ $thread->id_lamaran }}" @if(!$thread->belum_dibaca) hidden @endif
+                    aria-label="{{ $thread->belum_dibaca }} pesan belum terbaca">{{ $thread->belum_dibaca }}</span>
                 <span class="chat-list-secondary">
                     @if($thread->pesan_terakhir)
                         @php($sentAt = \Illuminate\Support\Carbon::parse($thread->pesan_terakhir))

@@ -642,6 +642,9 @@ $bisaUploadBukti =
 
             <div class="alert alert-warning">
                 Lamaran kamu ditolak oleh Pemberi Kerja.
+                @if(filled($lamaranSaya->alasan_penolakan))
+                    <p><strong>Alasan penolakan</strong><br>{{ $lamaranSaya->alasan_penolakan }}</p>
+                @endif
             </div>
 
             @elseif($lamaranSaya->status_lamaran === 'selesai')

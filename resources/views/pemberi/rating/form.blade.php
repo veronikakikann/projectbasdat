@@ -1,6 +1,6 @@
 @extends('pemberi.layout')
 
-@section('title', 'Beri Rating')
+@section('title', $rating ? ($rating->bisaDiedit() ? 'Edit Rating' : 'Lihat Rating') : 'Beri Rating')
 
 @section('content')
 
@@ -295,12 +295,21 @@
 
 </div>
 
-<form
-    action="{{ route('pemberi.rating.store', $lamaran->id_lamaran) }}"
+@if($rating && !$rating->bisaDiedit())
+        <div class="revision-note">
+            <strong>Rating terkunci sejak H+1</strong>
+            <p>★ {{ $rating->skor }} / 5</p>
+            <p>{{ filled($rating->kategori_komentar) ? $rating->kategori_komentar : 'Tanpa komentar' }}</p>
+        </div>
+        <a class="btn-back" href="{{ route('pemberi.pekerjaan.show', $lamaran->id_pekerjaan) }}">Kembali</a>
+    @else
+    <form
+    action="{{ $rating ? route('pemberi.rating.update', $rating) : route('pemberi.rating.store', $lamaran->id_lamaran) }}"
     method="POST"
 >
 
     @csrf
+        @if($rating) @method('PUT') @endif
 
     <div class="form-group">
 
@@ -392,6 +401,7 @@
     </div>
 
 </form>
+    @endif
 ```
 
 </div>

@@ -402,6 +402,10 @@
                 <p class="revision-note">Menunggu pemberi kerja memulai pekerjaan sebelum kamu bisa mengunggah bukti.</p>
             @endif
 
+            @if($item->status_lamaran === 'ditolak' && filled($item->alasan_penolakan))
+                <p class="revision-note"><strong>Alasan penolakan</strong><br>{{ $item->alasan_penolakan }}</p>
+            @endif
+
             <div class="application-info">
 
                 <div>
