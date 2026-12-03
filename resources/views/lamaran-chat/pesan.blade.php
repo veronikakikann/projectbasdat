@@ -1,6 +1,9 @@
 @php
     $roomUrl = route('lamaran.chat.show', $lamaran);
-    $contactRole = $role === 'pemberi_kerja' ? 'Pencari Kerja' : 'Pemberi Kerja';
+    $namaPengirim = [
+        'pemberi_kerja' => $lamaran->pekerjaan->pemberiKerja->nama,
+        'pencari_kerja' => $lamaran->pencariKerja->nama,
+    ];
     $awalPesanBaru = $baru === [] ? null : min($baru);
 @endphp
 
@@ -24,7 +27,7 @@
         @if(in_array((int) $message->id_pesan, $baru, true)) data-unread-id="{{ $message->id_pesan }}" @endif>
         <div class="chat-message-meta">
             @php($sentAt = \Illuminate\Support\Carbon::parse($message->dikirim_pada))
-            <strong>{{ $message->peran_pengirim === $role ? 'Anda' : $contactRole }}</strong>
+            <strong>{{ $namaPengirim[$message->peran_pengirim] }}{{ $message->peran_pengirim === $role ? ' (Anda)' : '' }}</strong>
             <time datetime="{{ $sentAt->toIso8601String() }}">{{ $sentAt->format('d/m/Y H:i') }}</time>
         </div>
         <p>{{ $message->pesan }}</p>

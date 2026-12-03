@@ -57,7 +57,8 @@ class LamaranChatTest extends TestCase
             $this->get($url)->assertOk()->assertSee($room)->assertSee($workProof)->assertSee($paymentProof)
                 ->assertDontSee($lamaran->pekerjaan->pemberiKerja->email);
         }
-        $this->get($room)->assertOk()->assertSee('Jadwalnya besok ya.')->assertSee($workProof)->assertSee($paymentProof);
+        $this->get($room)->assertOk()->assertSee('Jadwalnya besok ya.')->assertSee($workProof)->assertSee($paymentProof)
+            ->assertSee('<strong>'.e($lamaran->pekerjaan->pemberiKerja->nama).'</strong>', false);
         $this->post($send, ['pesan' => 'Siap! <b>Terima kasih</b>'])->assertRedirect($room);
         $this->get($workProof)->assertOk();
         $this->get($paymentProof)->assertOk()->assertStreamedContent('%PDF-1.4 bukti bayar');
@@ -67,7 +68,9 @@ class LamaranChatTest extends TestCase
         $this->get(route('pemberi.bukti.create', $lamaran->id_pekerjaan))
             ->assertOk()->assertSee($paymentProof);
         $this->get($room)->assertOk()->assertSee('Siap! <b>Terima kasih</b>');
-        $this->get($feed)->assertOk()->assertSee('Siap! <b>Terima kasih</b>')->assertDontSee('<b>Terima kasih</b>', false);
+        $this->get($feed)->assertOk()->assertSee('Siap! <b>Terima kasih</b>')->assertDontSee('<b>Terima kasih</b>', false)
+            ->assertSee('<strong>'.e($lamaran->pencariKerja->nama).'</strong>', false)
+            ->assertSee('<strong>'.e($lamaran->pekerjaan->pemberiKerja->nama).' (Anda)</strong>', false);
     }
 
     public function test_chat_is_closed_until_acceptance_and_denies_unrelated_accounts(): void

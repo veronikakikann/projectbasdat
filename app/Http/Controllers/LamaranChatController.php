@@ -74,6 +74,7 @@ class LamaranChatController extends Controller
     public function pesan(Lamaran $lamaran): Response
     {
         $role = $this->authorizeParticipant($lamaran);
+        $lamaran->loadMissing(['pencariKerja', 'pekerjaan.pemberiKerja']);
 
         $messages = $this->messages($lamaran);
 
