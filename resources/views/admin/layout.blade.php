@@ -8,9 +8,11 @@
 
     <style>
         :root {
-            --color-primary: #3D91C7;      /* sidebar admin: biru lebih tua dari Pemberi Kerja */
-            --color-primary-dark: #2B6C9B;
-            --color-accent: #F5FF00;
+            --color-primary: #12324A;      /* biru tua: sidebar, tombol utama */
+            --color-primary-dark: #0D2538;
+            --color-navy: #12324A;
+            --color-navy-soft: #1D4A6B;
+            --color-accent: #55B4EA;       /* biru muda: aksen pada logo */
             --color-secondary: #FF8A5B;
             --color-ink: #171717;
             --color-ink-soft: #718096;
@@ -75,7 +77,7 @@
             gap: 0.75rem;
         }
         .menu-item svg { width: 20px; height: 20px; flex-shrink: 0; stroke: currentColor; stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
-        .menu-item.is-active { background-color: rgba(255,255,255,0.2); color: var(--color-surface); }
+        .menu-item.is-active { background-color: rgba(255,255,255,0.12); color: var(--color-surface); box-shadow: inset 3px 0 0 var(--color-secondary); }
         .menu-item:hover:not(.is-active) { background-color: rgba(255,255,255,0.1); color: var(--color-surface); }
 
         /* --- MAIN --- */
@@ -177,8 +179,9 @@
         .pager { display: flex; gap: .5rem; align-items: center; justify-content: flex-end; margin-top: 1rem; font-size: .85rem; color: var(--color-ink-soft); }
     </style>
     @yield('styles')
+    <link rel="stylesheet" href="{{ asset('css/bento.css') }}">
 </head>
-<body>
+<body class="bento bento--flex">
     <div class="backdrop" id="backdrop" onclick="toggleSidebar()"></div>
 
     <aside class="sidebar" id="sidebar">

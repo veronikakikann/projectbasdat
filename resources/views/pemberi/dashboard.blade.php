@@ -3,115 +3,111 @@
 @section('title', 'Beranda')
 
 @section('content')
-<style>
-    .dashboard-layout { display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; align-items: start; }
-    
-    /* Welcome Banner */
-    .welcome-banner { background: linear-gradient(135deg, #FF8C6B 0%, #FF6B4A 100%); border-radius: 12px; padding: 2.5rem 2rem; color: white; margin-bottom: 2rem; box-shadow: 0 4px 12px rgba(255, 107, 74, 0.2); }
-    .welcome-title { font-family: 'Manrope', sans-serif; font-size: 2rem; font-weight: 800; margin-bottom: 0.5rem; }
-    .welcome-desc { font-size: 1rem; opacity: 0.9; line-height: 1.5; margin-bottom: 1.5rem; max-width: 80%; }
-    
-    .btn-yellow { background-color: #FEF08A; color: #854D0E; padding: 0.75rem 1.5rem; border-radius: 8px; font-weight: 700; text-decoration: none; display: inline-block; transition: 0.2s; border: none; }
-    .btn-yellow:hover { background-color: #FDE047; transform: translateY(-2px); }
+@php
+    $totalLowongan = collect($perStatus)->sum();
+    $selesai = $perStatus['selesai'] ?? 0;
+    $persenSelesai = $totalLowongan > 0 ? round($selesai / $totalLowongan * 100) : 0;
 
-    /* Header text untuk section */
-    .section-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 1rem; }
-    .section-title { font-family: 'Manrope', sans-serif; font-size: 1.2rem; font-weight: 800; color: var(--color-ink); }
-    .section-link { font-size: 0.85rem; font-weight: 600; color: var(--color-primary); text-decoration: none; }
-    .section-link:hover { text-decoration: underline; }
+    $daftarStatus = [
+        'tersedia'          => 'Tersedia',
+        'penuh'             => 'Penuh',
+        'sedang_dikerjakan' => 'Sedang dikerjakan',
+        'selesai'           => 'Selesai',
+    ];
+@endphp
 
-    /* Grid Statistik */
-    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
-    .stat-card { background: white; border-radius: 12px; border: 1px solid var(--color-border); padding: 1.5rem; box-shadow: 0 2px 8px rgba(0,0,0,0.02); display: flex; flex-direction: column; justify-content: center; }
-    .stat-num { font-size: 2.5rem; font-weight: 800; color: var(--color-ink); line-height: 1; margin-bottom: 0.5rem; }
-    .stat-label { font-size: 0.9rem; color: var(--color-ink-soft); font-weight: 600; }
+<div class="bt-grid">
 
-    /* Sidebar List */
-    .side-card { background: white; border-radius: 12px; border: 1px solid var(--color-border); padding: 1.5rem; box-shadow: 0 2px 8px rgba(0,0,0,0.02); }
-    .side-list { display: flex; flex-direction: column; gap: 0.5rem; }
-    
-    .list-item { display: flex; align-items: center; gap: 1rem; padding: 0.75rem; border-radius: 8px; transition: 0.2s; text-decoration: none; border: 1px solid transparent; }
-    .list-item:hover { background: #F8FAFC; border-color: var(--color-border); }
-    
-    .item-icon { width: 40px; height: 40px; border-radius: 50%; background: #E0F2FE; color: var(--color-primary-dark); font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 1.1rem; text-transform: uppercase; }
-    .item-title { font-weight: 700; color: var(--color-ink); font-size: 0.95rem; margin-bottom: 0.2rem; }
-    .item-desc { font-size: 0.8rem; color: var(--color-ink-soft); }
-    .badge-menunggu { background: #FEF3C7; color: #B45309; padding: 2px 6px; border-radius: 4px; font-weight: 700; font-size: 0.7rem; margin-left: 6px; }
-</style>
-
-<div class="dashboard-layout">
-    
-    <!-- Sisi Kiri (Utama) -->
-    <div>
-        <div class="welcome-banner">
-            <h1 class="welcome-title">Hai, {{ session('user_name', 'Pemberi Kerja') }}!</h1>
-            <p class="welcome-desc">
+    {{-- Kartu foto --}}
+    <div class="bt-hero bt-s7">
+        <img src="{{ asset('img/landing/hero-3.jpg') }}" alt="Pekerja sedang bekerja">
+        <div class="bt-hero__body">
+            <span class="bt-chip">{{ now()->locale('id')->translatedFormat('l, j F Y') }}</span>
+            <h1>Hai, {{ session('user_name', 'Pemberi Kerja') }}!</h1>
+            <p>
                 @if($pelamarMenunggu > 0)
-                    Ada <strong>{{ $pelamarMenunggu }} pelamar baru</strong> yang menunggu untuk ditinjau hari ini. Mari kita mulai proses seleksinya.
+                    Ada <strong>{{ $pelamarMenunggu }} pelamar baru</strong> yang menunggu untuk ditinjau hari ini. Mari mulai proses seleksinya.
                 @else
-                    Belum ada pelamar baru yang menunggu tinjauan hari ini. Anda bisa membuat lowongan baru untuk menarik lebih banyak pekerja.
+                    Belum ada pelamar baru yang menunggu tinjauan. Buat lowongan baru untuk menarik lebih banyak pekerja.
                 @endif
             </p>
-            <a href="{{ route('pemberi.pekerjaan.create') }}" class="btn-yellow">Buat Lowongan Baru</a>
-        </div>
-
-        <div class="section-header">
-            <h2 class="section-title">Ringkasan Lowongan</h2>
-            <a href="{{ route('pemberi.pekerjaan.index') }}" class="section-link">Lihat semua lowongan</a>
-        </div>
-        
-        <div class="stats-grid">
-            <div class="stat-card">
-                <!-- Memanggil array perStatus dengan fallback '0' jika kosong -->
-                <div class="stat-num">{{ $perStatus['tersedia'] ?? 0 }}</div>
-                <div class="stat-label">Lowongan Aktif</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-num">{{ $totalPelamar }}</div>
-                <div class="stat-label">Total Pelamar</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-num" style="color: #D97706;">{{ $pelamarMenunggu }}</div>
-                <div class="stat-label">Menunggu Tinjauan</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-num" style="color: #059669;">{{ $perStatus['selesai'] ?? 0 }}</div>
-                <div class="stat-label">Pekerjaan Selesai</div>
-            </div>
+            <a href="{{ route('pemberi.pekerjaan.create') }}" class="bt-btn">+ Buat Lowongan Baru</a>
         </div>
     </div>
 
-    <!-- Sisi Kanan (Sidebar) -->
-    <div>
-        <div class="side-card">
-            <div class="section-header" style="margin-bottom: 1.5rem;">
-                <h2 class="section-title" style="font-size: 1.1rem;">Lowongan Terbaru</h2>
-                <a href="{{ route('pemberi.pekerjaan.index') }}" class="section-link">Semua</a>
+    {{-- Kartu angka --}}
+    <div class="bt-s5 bt-tiles">
+        <div class="bt-tile bt-tile--navy">
+            <div class="bt-tile__label">Lowongan aktif</div>
+            <div class="bt-tile__num">{{ $perStatus['tersedia'] ?? 0 }}</div>
+            <a href="{{ route('pemberi.pekerjaan.index') }}" class="bt-tile__note" style="color:#9ED5F4;text-decoration:none">Lihat lowongan &rarr;</a>
+        </div>
+        <a href="{{ route('pemberi.lamaran.index') }}" class="bt-tile bt-tile--sky">
+            <div class="bt-tile__label">Menunggu tinjauan</div>
+            <div class="bt-tile__num">{{ $pelamarMenunggu }}</div>
+            <div class="bt-tile__note">Tinjau sekarang &rarr;</div>
+        </a>
+        <div class="bt-tile bt-ring">
+            <div class="bt-ring__dial" role="img" aria-label="{{ $persenSelesai }} persen lowongan selesai"
+                 style="background: conic-gradient(#12324A 0 {{ $persenSelesai }}%, #E3EDF4 {{ $persenSelesai }}% 100%)">
+                <span>{{ $persenSelesai }}%</span>
             </div>
-            
-            <div class="side-list">
-                @forelse($terbaru as $job)
-                    <a href="{{ route('pemberi.pekerjaan.show', $job->id_pekerjaan) }}" class="list-item">
-                        <div class="item-icon">{{ substr($job->nama_pekerjaan, 0, 1) }}</div>
-                        <div>
-                            <div class="item-title">{{ $job->nama_pekerjaan }}</div>
-                            <div class="item-desc">
-                                {{ $job->lamaran_count }} Pelamar 
-                                @if($job->menunggu_count > 0)
-                                    <span class="badge-menunggu">{{ $job->menunggu_count }} Menunggu</span>
-                                @endif
-                            </div>
-                        </div>
-                    </a>
-                @empty
-                    <div style="text-align: center; padding: 2rem 0; color: var(--color-ink-soft);">
-                        <svg viewBox="0 0 24 24" width="32" height="32" stroke="currentColor" stroke-width="1.5" fill="none" style="margin-bottom: 0.5rem; opacity: 0.5;"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-                        <div style="font-size: 0.9rem;">Belum ada lowongan.</div>
+            <div class="bt-ring__text"><b>{{ $selesai }}</b>pekerjaan selesai</div>
+        </div>
+        <div class="bt-tile bt-tile--accent">
+            <div class="bt-tile__label">Total pelamar</div>
+            <div class="bt-tile__num">{{ $totalPelamar }}</div>
+            <div class="bt-tile__note" style="color:#5B6472">dari semua lowongan</div>
+        </div>
+    </div>
+
+    {{-- Lowongan terbaru --}}
+    <div class="bt-card bt-s7">
+        <div class="bt-head">
+            <h2 class="bt-title">Lowongan terbaru</h2>
+            <a href="{{ route('pemberi.pekerjaan.index') }}" class="bt-link">Lihat semua</a>
+        </div>
+        <div class="bt-list">
+            @forelse($terbaru as $job)
+                <a href="{{ route('pemberi.pekerjaan.show', $job->id_pekerjaan) }}" class="bt-row">
+                    <div class="bt-row__icon">{{ substr($job->nama_pekerjaan, 0, 1) }}</div>
+                    <div>
+                        <div class="bt-row__title">{{ $job->nama_pekerjaan }}</div>
+                        <div class="bt-row__desc">{{ $job->lamaran_count }} pelamar</div>
                     </div>
-                @endforelse
-            </div>
+                    @if($job->menunggu_count > 0)
+                        <span class="bt-pill bt-pill--warn">{{ $job->menunggu_count }} menunggu</span>
+                    @else
+                        <span class="bt-pill">Tidak ada yang menunggu</span>
+                    @endif
+                </a>
+            @empty
+                <div class="bt-empty">Belum ada lowongan.</div>
+            @endforelse
         </div>
     </div>
-    
+
+    {{-- Status lowongan --}}
+    <div class="bt-card bt-s5">
+        <div class="bt-head">
+            <div>
+                <h2 class="bt-title">Status lowongan</h2>
+                <div class="bt-sub">{{ $totalLowongan }} lowongan secara keseluruhan</div>
+            </div>
+        </div>
+        <div class="bt-bars">
+            @foreach($daftarStatus as $kunci => $label)
+                @php
+                    $jumlah = $perStatus[$kunci] ?? 0;
+                    $lebar = $totalLowongan > 0 ? round($jumlah / $totalLowongan * 100) : 0;
+                @endphp
+                <div>
+                    <div class="bt-bar__top"><span>{{ $label }}</span><span>{{ $jumlah }}</span></div>
+                    <div class="bt-bar__track"><div class="bt-bar__fill" style="width: {{ $lebar }}%"></div></div>
+                </div>
+            @endforeach
+        </div>
+    </div>
+
 </div>
 @endsection

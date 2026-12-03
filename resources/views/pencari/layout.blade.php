@@ -15,10 +15,12 @@
 
     <style>
         :root {
-            --color-primary: #FF8A5B;
-            --color-primary-dark: #E57A50;
-            --color-secondary: #55B4EA;
-            --color-accent: #F5FF00;
+            --color-primary: #12324A;        /* biru tua: sidebar, tombol utama */
+            --color-primary-dark: #0D2538;
+            --color-secondary: #FF8A5B;      /* oranye: aksen kecil */
+            --color-navy: #12324A;
+            --color-navy-soft: #1D4A6B;
+            --color-accent: #55B4EA;         /* biru muda: aksen pada logo */
             --color-ink: #171717;
             --color-ink-soft: #718096;
             --color-surface: #FFFFFF;
@@ -108,9 +110,10 @@
         }
 
         .nav-link.active {
-            background-color: rgba(255,255,255,0.25);
+            background-color: rgba(255,255,255,0.12);
             color: white;
             font-weight: 700;
+            box-shadow: inset 3px 0 0 var(--color-secondary);
         }
 
         .nav-icon {
@@ -351,9 +354,10 @@
             flex-grow: 1;
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/bento.css') }}">
 </head>
 
-<body>
+<body class="bento bento--fixed">
 
     <!-- =========================
          SIDEBAR

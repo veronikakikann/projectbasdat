@@ -8,9 +8,11 @@
     
     <style>
         :root {
-            --color-primary: #55B4EA;
-            --color-primary-dark: #3D91C7;
-            --color-accent: #F5FF00;
+            --color-primary: #12324A;        /* biru tua: sidebar, tombol utama */
+            --color-primary-dark: #0D2538;
+            --color-navy: #12324A;
+            --color-navy-soft: #1D4A6B;
+            --color-accent: #55B4EA;         /* biru muda: aksen pada logo */
             --color-secondary: #FF8A5B; /* Oranye/Coral */
             --color-ink: #171717;
             --color-ink-soft: #718096;
@@ -92,8 +94,9 @@
         }
 
         .menu-item.is-active {
-            background-color: rgba(255,255,255,0.2);
+            background-color: rgba(255,255,255,0.12);
             color: var(--color-surface);
+            box-shadow: inset 3px 0 0 var(--color-secondary);
         }
 
         .menu-item:hover:not(.is-active) {
@@ -203,8 +206,9 @@
 
         .content-area { padding: 0 2.5rem 2.5rem 2.5rem; }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/bento.css') }}">
 </head>
-<body>
+<body class="bento bento--flex">
 
     <aside class="sidebar">
         <a href="/" class="brand">Teman<span>Kerja</span></a>

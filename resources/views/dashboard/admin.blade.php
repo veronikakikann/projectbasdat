@@ -3,155 +3,131 @@
 @section('content')
 @php
     $totalMenunggu = $menungguPencari + $menungguPemberi + $menungguKeahlian;
+    $totalPengguna = $jumlahPencari + $jumlahPemberi;
+    $persenPencari = $totalPengguna > 0 ? round($jumlahPencari / $totalPengguna * 100) : 0;
 @endphp
-<style>
-    .dashboard-layout { display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; align-items: start; }
-    /* Welcome Banner */
-    .welcome-banner { background: linear-gradient(135deg, #3D91C7 0%, #2B6C9B 100%); border-radius: 12px; padding: 2.5rem 2rem; color: white; margin-bottom: 2rem; box-shadow: 0 4px 12px rgba(61, 145, 199, 0.25); }
-    .welcome-title { font-family: 'Manrope', sans-serif; font-size: 2rem; font-weight: 800; margin-bottom: 0.5rem; }
-    .welcome-desc { font-size: 1rem; opacity: 0.9; line-height: 1.5; margin-bottom: 1.5rem; max-width: 80%; }
-    .btn-yellow { background-color: #FEF08A; color: #854D0E; padding: 0.75rem 1.5rem; border-radius: 8px; font-weight: 700; text-decoration: none; display: inline-block; transition: 0.2s; border: none; }
-    .btn-yellow:hover { background-color: #FDE047; transform: translateY(-2px); }
-    /* Header section */
-    .section-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 1rem; }
-    .section-title { font-family: 'Manrope', sans-serif; font-size: 1.2rem; font-weight: 800; color: var(--color-ink); }
-    .section-link { font-size: 0.85rem; font-weight: 600; color: var(--color-primary); text-decoration: none; }
-    .section-link:hover { text-decoration: underline; }
-    /* Grid statistik */
-    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 2rem; }
-    .stat-card { background: white; border-radius: 12px; border: 1px solid var(--color-border); padding: 1.5rem; box-shadow: 0 2px 8px rgba(0,0,0,0.02); display: flex; flex-direction: column; justify-content: center; }
-    .stat-num { font-size: 2.5rem; font-weight: 800; color: var(--color-ink); line-height: 1; margin-bottom: 0.5rem; }
-    .stat-label { font-size: 0.9rem; color: var(--color-ink-soft); font-weight: 600; }
-    /* Kartu samping */
-    .side-card { background: white; border-radius: 12px; border: 1px solid var(--color-border); padding: 1.5rem; box-shadow: 0 2px 8px rgba(0,0,0,0.02); }
-    .side-list { display: flex; flex-direction: column; gap: 0.5rem; }
-    .list-item { display: flex; align-items: center; gap: 1rem; padding: 0.75rem; border-radius: 8px; transition: 0.2s; text-decoration: none; border: 1px solid transparent; }
-    .list-item:hover { background: #F8FAFC; border-color: var(--color-border); }
-    .item-icon { width: 40px; height: 40px; border-radius: 50%; background: #E0F2FE; color: var(--color-primary-dark); font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 1.1rem; }
-    .item-icon.is-warn { background: #FEF3C7; color: #B45309; }
-    .item-title { font-weight: 700; color: var(--color-ink); font-size: 0.95rem; margin-bottom: 0.2rem; }
-    .item-desc { font-size: 0.8rem; color: var(--color-ink-soft); }
-    .empty-box { text-align: center; padding: 2rem 0; color: var(--color-ink-soft); font-size: 0.9rem; }
-    /* Link cepat */
-    .quick-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.75rem; }
-    .quick-link { background: white; border: 1px solid var(--color-border); border-radius: 12px; padding: 1rem 1.1rem; text-decoration: none; color: var(--color-ink); font-weight: 700; font-size: 0.9rem; transition: 0.2s; }
-    .quick-link:hover { border-color: var(--color-primary); transform: translateY(-2px); }
-    .quick-link small { display: block; font-weight: 500; color: var(--color-ink-soft); font-size: 0.78rem; margin-top: 0.15rem; }
-    @media (max-width: 1100px) { .dashboard-layout { grid-template-columns: 1fr; } }
-    @media (max-width: 600px) { .stats-grid { grid-template-columns: 1fr; } .welcome-desc { max-width: 100%; } .welcome-title { font-size: 1.5rem; } }
-</style>
 
-<div class="dashboard-layout">
-    <!-- Sisi Kiri (Utama) -->
-    <div>
-        <div class="welcome-banner">
-            <h1 class="welcome-title">Hai, {{ session('user_name', 'Admin') }}!</h1>
-            <p class="welcome-desc">
+<div class="bt-grid">
+
+    {{-- Kartu tindakan utama --}}
+    <div class="bt-banner bt-s7">
+        <svg viewBox="0 0 300 200" aria-hidden="true">
+            <path d="M10 150 C60 90 110 170 160 110 S250 70 290 100" stroke="#9ED5F4" stroke-width="2" fill="none" stroke-dasharray="4 5"/>
+            <g fill="#55B4EA"><circle cx="60" cy="118" r="7"/><circle cx="160" cy="110" r="7"/></g>
+            <circle cx="228" cy="86" r="7" fill="#FF8A5B"/>
+        </svg>
+        <div>
+            <span class="bt-chip">{{ now()->locale('id')->translatedFormat('l, j F Y') }}</span>
+            <h1>Hai, {{ session('user_name', 'Admin') }}!</h1>
+            <p>
                 @if($totalMenunggu > 0)
                     Ada <strong>{{ $totalMenunggu }} data</strong> yang menunggu tindakanmu. Verifikasi sekarang agar pengguna bisa mulai memakai platform.
                 @else
                     Semua data sudah terverifikasi. Tidak ada yang menunggu tindakan saat ini.
                 @endif
             </p>
-            <a href="{{ route('admin.verifikasi-keahlian') }}" class="btn-yellow">Verifikasi Keahlian</a>
         </div>
-
-        <div class="section-header">
-            <h2 class="section-title">Menu Admin</h2>
-        </div>
-        <div class="quick-grid" style="margin-bottom: 2rem;">
-            <a href="{{ route('pencari_kerja.index', ['status' => 'menunggu']) }}" class="quick-link">Verifikasi Pencari Kerja<small>Cek KTP &amp; data registrasi</small></a>
-            <a href="{{ route('pemberi_kerja.index', ['status' => 'menunggu']) }}" class="quick-link">Verifikasi Pemberi Kerja<small>Cek KTP &amp; data registrasi</small></a>
-            <a href="{{ route('admin.verifikasi-keahlian', ['status' => 'menunggu']) }}" class="quick-link">Verifikasi Keahlian<small>Tentukan kategori keahlian</small></a>
-            <a href="{{ route('pencari_kerja.index') }}" class="quick-link">Kelola Akun<small>Aktif / nonaktif akun</small></a>
-        </div>
-
-        <div class="section-header">
-            <h2 class="section-title">Ringkasan Platform</h2>
-        </div>
-        <div class="stats-grid">
-            <div class="stat-card">
-                <div class="stat-num">{{ $jumlahPencari }}</div>
-                <div class="stat-label">Total Pencari Kerja</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-num">{{ $jumlahPemberi }}</div>
-                <div class="stat-label">Total Pemberi Kerja</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-num">{{ $jumlahPekerjaan }}</div>
-                <div class="stat-label">Total Lowongan</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-num">{{ $jumlahLamaran }}</div>
-                <div class="stat-label">Total Lamaran</div>
-            </div>
-        </div>
-
-        <div class="section-header">
-            <h2 class="section-title">Pantau Transaksi</h2>
-        </div>
-        <div class="quick-grid">
-            <a href="{{ route('admin.transaksi.index', 'pekerjaan') }}" class="quick-link">Pekerjaan<small>Data lowongan</small></a>
-            <a href="{{ route('admin.transaksi.index', 'lamaran') }}" class="quick-link">Lamaran<small>Proses melamar</small></a>
-            <a href="{{ route('admin.transaksi.index', 'bukti') }}" class="quick-link">Bukti Penyelesaian<small>Hasil kerja</small></a>
-            <a href="{{ route('admin.transaksi.index', 'rating') }}" class="quick-link">Rating<small>Penilaian</small></a>
-            <a href="{{ route('admin.transaksi.index', 'notifikasi') }}" class="quick-link">Notifikasi<small>Pesan sistem</small></a>
+        <div class="bt-banner__actions">
+            <a href="{{ route('admin.verifikasi-keahlian') }}" class="bt-btn">Verifikasi Keahlian</a>
+            <a href="{{ route('admin.dashboard-dw') }}" class="bt-btn bt-btn--line">Dashboard DW</a>
         </div>
     </div>
 
-    <!-- Sisi Kanan -->
-    <div>
-        <div class="side-card">
-            <div class="section-header" style="margin-bottom: 1.5rem;">
-                <h2 class="section-title" style="font-size: 1.1rem;">Perlu Tindakan</h2>
-            </div>
-            <div class="side-list">
-                @if($totalMenunggu > 0)
-                    @if($menungguPencari > 0)
-                        <a href="{{ route('pencari_kerja.index', ['status' => 'menunggu']) }}" class="list-item">
-                            <div class="item-icon is-warn">{{ $menungguPencari }}</div>
-                            <div>
-                                <div class="item-title">Pencari Kerja</div>
-                                <div class="item-desc">Menunggu verifikasi akun</div>
-                            </div>
-                        </a>
-                    @endif
-                    @if($menungguPemberi > 0)
-                        <a href="{{ route('pemberi_kerja.index', ['status' => 'menunggu']) }}" class="list-item">
-                            <div class="item-icon is-warn">{{ $menungguPemberi }}</div>
-                            <div>
-                                <div class="item-title">Pemberi Kerja</div>
-                                <div class="item-desc">Menunggu verifikasi akun</div>
-                            </div>
-                        </a>
-                    @endif
-                    @if($menungguKeahlian > 0)
-                        <a href="{{ route('admin.verifikasi-keahlian', ['status' => 'menunggu']) }}" class="list-item">
-                            <div class="item-icon is-warn">{{ $menungguKeahlian }}</div>
-                            <div>
-                                <div class="item-title">Keahlian</div>
-                                <div class="item-desc">Menunggu verifikasi bukti</div>
-                            </div>
-                        </a>
-                    @endif
-                @else
-                    <div class="empty-box">
-                        <svg viewBox="0 0 24 24" width="32" height="32" stroke="currentColor" stroke-width="1.5" fill="none" style="margin-bottom: 0.5rem; opacity: 0.5;"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
-                        <div>Semua sudah beres.</div>
-                    </div>
+    {{-- Kartu angka --}}
+    <div class="bt-s5 bt-tiles">
+        <a href="{{ route('pencari_kerja.index') }}" class="bt-tile bt-tile--navy">
+            <div class="bt-tile__label">Pencari kerja</div>
+            <div class="bt-tile__num">{{ $jumlahPencari }}</div>
+            <div class="bt-tile__note">Kelola akun &rarr;</div>
+        </a>
+        <a href="{{ route('pemberi_kerja.index') }}" class="bt-tile bt-tile--sky">
+            <div class="bt-tile__label">Pemberi kerja</div>
+            <div class="bt-tile__num">{{ $jumlahPemberi }}</div>
+            <div class="bt-tile__note">Kelola akun &rarr;</div>
+        </a>
+        <a href="{{ route('admin.transaksi.index', 'pekerjaan') }}" class="bt-tile bt-tile--plain">
+            <div class="bt-tile__label">Total lowongan</div>
+            <div class="bt-tile__num">{{ $jumlahPekerjaan }}</div>
+            <div class="bt-tile__note" style="color:#3D91C7">Pantau pekerjaan &rarr;</div>
+        </a>
+        <a href="{{ route('admin.transaksi.index', 'lamaran') }}" class="bt-tile bt-tile--accent">
+            <div class="bt-tile__label">Total lamaran</div>
+            <div class="bt-tile__num">{{ $jumlahLamaran }}</div>
+            <div class="bt-tile__note" style="color:#3D91C7">Pantau lamaran &rarr;</div>
+        </a>
+    </div>
+
+    {{-- Perlu tindakan --}}
+    <div class="bt-card bt-s7">
+        <div class="bt-head">
+            <h2 class="bt-title">Perlu tindakan</h2>
+        </div>
+        <div class="bt-list">
+            @if($totalMenunggu > 0)
+                @if($menungguPencari > 0)
+                    <a href="{{ route('pencari_kerja.index', ['status' => 'menunggu']) }}" class="bt-row">
+                        <div class="bt-row__icon bt-row__icon--warn">{{ $menungguPencari }}</div>
+                        <div><div class="bt-row__title">Pencari Kerja</div><div class="bt-row__desc">Menunggu verifikasi akun</div></div>
+                        <span class="bt-pill bt-pill--warn">Periksa</span>
+                    </a>
                 @endif
-            </div>
-        </div>
-
-        <div class="side-card" style="margin-top: 1.5rem;">
-            <div class="section-header" style="margin-bottom: 1rem;">
-                <h2 class="section-title" style="font-size: 1.1rem;">Data Keahlian</h2>
-                <a href="{{ route('keahlian.index') }}" class="section-link">Kelola</a>
-            </div>
-            <div class="stat-num">{{ $jumlahKeahlian }}</div>
-            <div class="stat-label">keahlian terdaftar di sistem</div>
+                @if($menungguPemberi > 0)
+                    <a href="{{ route('pemberi_kerja.index', ['status' => 'menunggu']) }}" class="bt-row">
+                        <div class="bt-row__icon bt-row__icon--warn">{{ $menungguPemberi }}</div>
+                        <div><div class="bt-row__title">Pemberi Kerja</div><div class="bt-row__desc">Menunggu verifikasi akun</div></div>
+                        <span class="bt-pill bt-pill--warn">Periksa</span>
+                    </a>
+                @endif
+                @if($menungguKeahlian > 0)
+                    <a href="{{ route('admin.verifikasi-keahlian', ['status' => 'menunggu']) }}" class="bt-row">
+                        <div class="bt-row__icon bt-row__icon--warn">{{ $menungguKeahlian }}</div>
+                        <div><div class="bt-row__title">Keahlian</div><div class="bt-row__desc">Menunggu verifikasi bukti</div></div>
+                        <span class="bt-pill bt-pill--warn">Periksa</span>
+                    </a>
+                @endif
+            @else
+                <div class="bt-empty">Semua sudah beres.</div>
+            @endif
         </div>
     </div>
+
+    {{-- Komposisi pengguna --}}
+    <div class="bt-card bt-s5">
+        <div class="bt-head"><h2 class="bt-title">Komposisi pengguna</h2></div>
+        <div class="bt-donut">
+            <div class="bt-donut__dial" role="img" aria-label="{{ $persenPencari }} persen pencari kerja"
+                 style="background: conic-gradient(#12324A 0 {{ $persenPencari }}%, #55B4EA {{ $persenPencari }}% 100%)">
+                <span>{{ $totalPengguna }}</span>
+            </div>
+            <div class="bt-legend">
+                <div><i style="background:#12324A"></i><b>{{ $jumlahPencari }}</b> pencari kerja</div>
+                <div><i style="background:#55B4EA"></i><b>{{ $jumlahPemberi }}</b> pemberi kerja</div>
+            </div>
+        </div>
+    </div>
+
+    {{-- Menu admin --}}
+    <div class="bt-card bt-s6">
+        <div class="bt-head"><h2 class="bt-title">Menu admin</h2></div>
+        <div class="bt-links">
+            <a href="{{ route('pencari_kerja.index', ['status' => 'menunggu']) }}" class="bt-quick">Verifikasi Pencari Kerja<small>Cek KTP &amp; data registrasi</small></a>
+            <a href="{{ route('pemberi_kerja.index', ['status' => 'menunggu']) }}" class="bt-quick">Verifikasi Pemberi Kerja<small>Cek KTP &amp; data registrasi</small></a>
+            <a href="{{ route('admin.verifikasi-keahlian', ['status' => 'menunggu']) }}" class="bt-quick">Verifikasi Keahlian<small>Tentukan kategori keahlian</small></a>
+            <a href="{{ route('keahlian.index') }}" class="bt-quick">Data Keahlian<small>{{ $jumlahKeahlian }} keahlian terdaftar</small></a>
+        </div>
+    </div>
+
+    {{-- Pantau transaksi --}}
+    <div class="bt-card bt-s6">
+        <div class="bt-head"><h2 class="bt-title">Pantau transaksi</h2></div>
+        <div class="bt-links">
+            <a href="{{ route('admin.transaksi.index', 'pekerjaan') }}" class="bt-quick">Pekerjaan<small>Data lowongan</small></a>
+            <a href="{{ route('admin.transaksi.index', 'lamaran') }}" class="bt-quick">Lamaran<small>Proses melamar</small></a>
+            <a href="{{ route('admin.transaksi.index', 'bukti') }}" class="bt-quick">Bukti Penyelesaian<small>Hasil kerja</small></a>
+            <a href="{{ route('admin.transaksi.index', 'rating') }}" class="bt-quick">Rating<small>Penilaian</small></a>
+            <a href="{{ route('admin.transaksi.index', 'notifikasi') }}" class="bt-quick">Notifikasi<small>Pesan sistem</small></a>
+        </div>
+    </div>
+
 </div>
 @endsection
