@@ -21,6 +21,8 @@ class PemberiKerja extends Model
         'file_ktp',
         'nama',
         'alamat',
+        'id_kecamatan',
+        'id_kelurahan',
         'no_telpon',
         'email',
         'password',

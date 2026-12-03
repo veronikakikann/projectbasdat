@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\PrivateDocuments;
+use App\Support\Wilayah;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -52,6 +53,8 @@ class RegisterController extends Controller
                 'string',
             ],
 
+            ...Wilayah::rules($request),
+
             'no_telpon' => [
                 'required',
                 'string',
@@ -91,59 +94,41 @@ class RegisterController extends Controller
                 'required_if:role,pencari_kerja',
             ],
         ], [
-            'nik.required' =>
-                'NIK wajib diisi.',
+            'nik.required' => 'NIK wajib diisi.',
 
-            'nik.numeric' =>
-                'NIK hanya boleh berisi angka.',
+            'nik.numeric' => 'NIK hanya boleh berisi angka.',
 
-            'nik.digits' =>
-                'NIK harus tepat 16 digit angka.',
+            'nik.digits' => 'NIK harus tepat 16 digit angka.',
 
-            'file_ktp.required' =>
-                'File KTP wajib diunggah.',
+            'file_ktp.required' => 'File KTP wajib diunggah.',
 
-            'file_ktp.mimes' =>
-                'Format file KTP harus berupa jpg, jpeg, png, atau pdf.',
+            'file_ktp.mimes' => 'Format file KTP harus berupa jpg, jpeg, png, atau pdf.',
 
-            'file_ktp.max' =>
-                'Ukuran file KTP terlalu besar (maksimal 2 MB).',
+            'file_ktp.max' => 'Ukuran file KTP terlalu besar (maksimal 2 MB).',
 
-            'email.required' =>
-                'Email wajib diisi.',
+            'email.required' => 'Email wajib diisi.',
 
-            'email.email' =>
-                'Format email tidak valid.',
+            'email.email' => 'Format email tidak valid.',
 
-            'password.required' =>
-                'Password wajib diisi.',
+            'password.required' => 'Password wajib diisi.',
 
-            'password.min' =>
-                'Password minimal 8 karakter.',
+            'password.min' => 'Password minimal 8 karakter.',
 
-            'password.regex' =>
-                'Password harus mengandung kombinasi huruf dan angka.',
+            'password.regex' => 'Password harus mengandung kombinasi huruf dan angka.',
 
-            'password.confirmed' =>
-                'Konfirmasi password tidak cocok.',
+            'password.confirmed' => 'Konfirmasi password tidak cocok.',
 
-            'latitude.required_if' =>
-                'Pilih titik lokasi pada peta.',
+            'latitude.required_if' => 'Pilih titik lokasi pada peta.',
 
-            'latitude.numeric' =>
-                'Koordinat latitude tidak valid.',
+            'latitude.numeric' => 'Koordinat latitude tidak valid.',
 
-            'latitude.between' =>
-                'Koordinat latitude tidak valid.',
+            'latitude.between' => 'Koordinat latitude tidak valid.',
 
-            'longitude.required_if' =>
-                'Pilih titik lokasi pada peta.',
+            'longitude.required_if' => 'Pilih titik lokasi pada peta.',
 
-            'longitude.numeric' =>
-                'Koordinat longitude tidak valid.',
+            'longitude.numeric' => 'Koordinat longitude tidak valid.',
 
-            'longitude.between' =>
-                'Koordinat longitude tidak valid.',
+            'longitude.between' => 'Koordinat longitude tidak valid.',
         ]);
 
         /*
@@ -229,6 +214,8 @@ class RegisterController extends Controller
             'file_ktp' => $pathKtp,
             'nama' => $request->nama,
             'alamat' => $request->alamat,
+            'id_kecamatan' => $request->id_kecamatan,
+            'id_kelurahan' => $request->id_kelurahan,
             'no_telpon' => $request->no_telpon,
             'email' => $request->email,
             'password' => Hash::make($request->password),

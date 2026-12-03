@@ -92,6 +92,11 @@
             top: 0;
             z-index: 10;
         }
+        body.admin-panel.bento .top-nav {
+            background-color: var(--bt-bg, var(--color-bg));
+            border-bottom: 1px solid var(--color-border);
+            flex-shrink: 0;
+        }
         .top-left { display: flex; align-items: center; gap: 0.9rem; }
         .page-header { font-family: 'Manrope', sans-serif; font-size: 1.5rem; font-weight: 700; }
         .menu-toggle {
@@ -181,7 +186,7 @@
     @yield('styles')
     <link rel="stylesheet" href="{{ asset('css/bento.css') }}">
 </head>
-<body class="bento bento--flex">
+<body class="bento bento--flex admin-panel">
     <div class="backdrop" id="backdrop" onclick="toggleSidebar()"></div>
 
     <aside class="sidebar" id="sidebar">

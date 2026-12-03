@@ -19,6 +19,7 @@
             <div class="field"><label for="nama">Nama</label><input id="nama" name="nama" value="{{ old('nama', $account->nama ?? '') }}" maxlength="100" required></div>
             <div class="field"><label for="email">Email</label><input type="email" id="email" name="email" value="{{ old('email', $account->email ?? '') }}" required></div>
             <div class="field"><label for="no_telpon">No. Telepon</label><input id="no_telpon" name="no_telpon" value="{{ old('no_telpon', $account->no_telpon ?? '') }}" maxlength="15" required></div>
+            @include('partials.wilayah', ['gaya' => 'admin', 'wajib' => false, 'kecamatanId' => $account->id_kecamatan ?? '', 'kelurahanId' => $account->id_kelurahan ?? ''])
             <div class="field field-full"><label for="alamat">Alamat</label><textarea id="alamat" name="alamat" required>{{ old('alamat', $account->alamat ?? '') }}</textarea></div>
             <div class="field"><label for="password">Password {{ $editing ? '(kosongkan jika tidak diubah)' : '' }}</label><input type="password" id="password" name="password" minlength="6" autocomplete="new-password" {{ $editing ? '' : 'required' }}></div>
             <div class="field"><label for="password_confirmation">Konfirmasi Password</label><input type="password" id="password_confirmation" name="password_confirmation" autocomplete="new-password" {{ $editing ? '' : 'required' }}></div>

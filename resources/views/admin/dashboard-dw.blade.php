@@ -42,7 +42,7 @@
 
 <div class="tabs">
     @foreach($daftarDw as $kunci => $c)
-        <a href="{{ $link(['dw' => $kunci, 'extra' => null]) }}" class="tab {{ $tab === $kunci ? 'is-active' : '' }}">{{ $c['judul'] }}</a>
+        <a href="{{ $link(['dw' => $kunci, 'extra' => null, 'kec' => null, 'kel' => null]) }}" class="tab {{ $tab === $kunci ? 'is-active' : '' }}">{{ $c['judul'] }}</a>
     @endforeach
 </div>
 
@@ -85,6 +85,22 @@
                     </select>
                 </div>
             @endif
+            @if(!empty($cfg['wilayah']))
+                <div class="field">
+                    <label for="fKec">Kecamatan</label>
+                    <select name="kec" id="fKec" onchange="document.getElementById('fKel') && (document.getElementById('fKel').value=''); this.form.submit();">
+                        <option value="">Semua kecamatan</option>
+                        @foreach($kecOpsi as $k)<option value="{{ $k }}" @selected($filter['kec'] === $k)>{{ $k }}</option>@endforeach
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="fKel">Kelurahan</label>
+                    <select name="kel" id="fKel" onchange="this.form.submit()" @disabled($filter['kec'] === null)>
+                        <option value="">Semua kelurahan</option>
+                        @foreach($kelOpsi as $k)<option value="{{ $k }}" @selected($filter['kel'] === $k)>{{ $k }}</option>@endforeach
+                    </select>
+                </div>
+            @endif
             @if($adaFilter)
                 <div class="btns"><a href="{{ route('admin.dashboard-dw', ['dw' => $tab]) }}" class="btn btn-ghost">Atur ulang</a></div>
             @endif
@@ -102,6 +118,15 @@
                 @if($url)<a href="{{ $url }}">{{ $nama }}</a>@else<span class="now">{{ $nama }}</span>@endif
             @endforeach
         </div>
+        @if(!empty($cfg['wilayah']))
+            <div class="crumbs" style="margin-top:.5rem">
+                <span class="muted">Tingkat wilayah:</span>
+                @foreach($jalurWilayah as $i => [$nama, $url])
+                    @if($i > 0)<span class="sep">&rsaquo;</span>@endif
+                    @if($url)<a href="{{ $url }}">{{ $nama }}</a>@else<span class="now">{{ $nama }}</span>@endif
+                @endforeach
+            </div>
+        @endif
     </div>
 
     <div class="dw-kpis">
@@ -131,11 +156,18 @@
                 <p class="sub">@if($perArah)Dipisah menurut arah penilaian.@else Diurutkan dari yang terbesar.@endif</p>
                 <div class="chart-box tall"><canvas id="cAhli" aria-label="Grafik {{ $utamaLabel }} per keahlian" role="img"></canvas></div>
             </div>
-            @if($cfg['extra'])
+            @if($cfg['extra'] || !empty($cfg['wilayah']))
+                @php $labelExtra = !empty($cfg['wilayah']) ? $tingkatWilayah : strtolower($cfg['extra']['label']); @endphp
                 <div class="panel">
-                    <h3>{{ $utamaLabel }} menurut {{ strtolower($cfg['extra']['label']) }}</h3>
-                    <p class="sub">@if($tab === 'lowongan')Sepuluh lokasi teratas.@else Porsi jumlah rating per arah.@endif</p>
-                    <div class="chart-box"><canvas id="cExtra" aria-label="Grafik menurut {{ strtolower($cfg['extra']['label']) }}" role="img"></canvas></div>
+                    <h3>{{ $utamaLabel }} menurut {{ $labelExtra }}</h3>
+                    <p class="sub">
+                        @if($tab !== 'lowongan') Porsi jumlah rating per arah.
+                        @elseif(!$tingkatWilayah) Sepuluh lokasi teratas.
+                        @elseif($tingkatWilayah === 'alamat') Lima belas alamat teratas.
+                        @else Lima belas teratas. Klik wilayah yang sudah dipetakan untuk melihat rinciannya.
+                        @endif
+                    </p>
+                    <div class="chart-box"><canvas id="cExtra" aria-label="Grafik menurut {{ $labelExtra }}" role="img"></canvas></div>
                 </div>
             @endif
         </div>
@@ -182,6 +214,7 @@
                 var ahli = @json($ahli);
                 var extra = @json($extra);
                 var drill = @json($drill);
+                var drillWilayah = @json($drillWilayah ?? []);
                 var perArah = @json($perArah);
                 var tab = @json($tab);
                 var biru = '#3D91C7', oranye = '#FF8A5B', abu = '#718096';
@@ -268,7 +301,9 @@
                             data: {labels: extra.map(function (e) { return e.nama; }),
                                 datasets: [{label: utamaLabel, data: extra.map(function (e) { return Number(e[utama]); }), backgroundColor: biru, borderRadius: 4}]},
                             options: {indexAxis: 'y', maintainAspectRatio: false, scales: skala(true),
-                                plugins: {legend: {display: false}, tooltip: tooltip}}
+                                plugins: {legend: {display: false}, tooltip: tooltip},
+                                onHover: function (e, el) { elExtra.style.cursor = el.length && drillWilayah[el[0].index] ? 'pointer' : 'default'; },
+                                onClick: function (e, el) { if (el.length && drillWilayah[el[0].index]) { window.location.href = drillWilayah[el[0].index]; } }}
                         });
                     }
                 }

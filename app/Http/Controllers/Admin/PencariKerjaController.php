@@ -7,6 +7,7 @@ use App\Models\Lamaran;
 use App\Models\Notifikasi;
 use App\Models\PencariKerja;
 use App\Support\PrivateDocuments;
+use App\Support\Wilayah;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -121,6 +122,7 @@ class PencariKerjaController extends Controller
             'nik' => $account ? ['sometimes', 'digits:16'] : ['required', 'digits:16', 'unique:pencari_kerja,nik', 'unique:pemberi_kerja,nik'],
             'nama' => 'required|string|max:100',
             'alamat' => 'required|string|max:500',
+            ...Wilayah::rules(request(), false),
             'no_telpon' => 'required|string|max:15',
             'email' => [
                 'required', 'email', 'max:100',

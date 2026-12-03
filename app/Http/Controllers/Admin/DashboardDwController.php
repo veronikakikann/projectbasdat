@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -71,19 +72,33 @@ class DashboardDwController extends Controller
             $tab = 'lowongan';
         }
         $cfg = self::DW[$tab];
+        try {
+            $cfg['wilayah'] = $tab === 'lowongan' ? $this->wilayahLowongan() : null;
+        } catch (QueryException) {
+            $cfg['wilayah'] = null;
+        }
+        if ($cfg['wilayah'] !== null) {
+            $cfg['extra'] = null;
+        }
 
         $filter = [
             'tahun' => $this->angka($request->query('tahun')),
             'bulan' => $this->angka($request->query('bulan')),
             'keahlian' => $this->angka($request->query('keahlian')),
             'extra' => $cfg['extra'] ? $this->angka($request->query('extra')) : null,
+            'kec' => ($cfg['wilayah'] ?? false) ? $this->teks($request->query('kec')) : null,
+            'kel' => ($cfg['wilayah'] ?? false) ? $this->teks($request->query('kel')) : null,
         ];
+        if ($filter['kec'] === null) {
+            $filter['kel'] = null;
+        }
         if ($filter['tahun'] === null || ($filter['bulan'] !== null && ($filter['bulan'] < 1 || $filter['bulan'] > 12))) {
             $filter['bulan'] = null;
         }
 
         $dasar = ['tab' => $tab, 'tahun' => $filter['tahun'], 'bulan' => $filter['bulan'],
-            'keahlian' => $filter['keahlian'], 'extra' => $filter['extra']];
+            'keahlian' => $filter['keahlian'], 'extra' => $filter['extra'],
+            'kec' => $filter['kec'], 'kel' => $filter['kel']];
         $link = fn (array $ubah = []) => route('admin.dashboard-dw', array_filter(
             array_merge(['dw' => $tab], $this->tanpaTab($dasar), $ubah),
             fn ($v) => $v !== null && $v !== ''
@@ -123,7 +138,29 @@ class DashboardDwController extends Controller
             $jalur[] = [self::NAMA_BULAN[$filter['bulan']] ?? (string) $filter['bulan'], null];
         }
 
+        // Drill-down wilayah: klik batang kecamatan -> kelurahan -> alamat.
+        $drillWilayah = [];
+        $jalurWilayah = [];
+        if ($cfg['wilayah'] ?? false) {
+            foreach ($data['extra'] as $e) {
+                $drillWilayah[] = $e->nama === 'Belum dipetakan' ? null : match ($data['tingkatWilayah']) {
+                    'kecamatan' => $link(['kec' => $e->nama, 'kel' => null]),
+                    'kelurahan' => $link(['kel' => $e->nama]),
+                    default => null,
+                };
+            }
+            $jalurWilayah = [['Semua kecamatan', $filter['kec'] === null ? null : $link(['kec' => null, 'kel' => null])]];
+            if ($filter['kec'] !== null) {
+                $jalurWilayah[] = [$filter['kec'], $filter['kel'] === null ? null : $link(['kel' => null])];
+            }
+            if ($filter['kel'] !== null) {
+                $jalurWilayah[] = [$filter['kel'], null];
+            }
+        }
+
         return view('admin.dashboard-dw', array_merge($data, [
+            'drillWilayah' => $drillWilayah,
+            'jalurWilayah' => $jalurWilayah,
             'dwError' => false,
             'daftarDw' => self::DW,
             'tab' => $tab,
@@ -157,14 +194,14 @@ class DashboardDwController extends Controller
             default => 'w.tanggal',
         };
         $seri = $this->dasar($cfg, $filter)
-            ->selectRaw($labelSql . ', ' . $ukuranSql)
-            ->groupByRaw($urut . ', label, nilai')
+            ->selectRaw($labelSql.', '.$ukuranSql)
+            ->groupByRaw($urut.', label, nilai')
             ->orderByRaw($urut)
             ->get();
 
         // Per keahlian (dan per arah untuk rating).
         $perArah = $cfg['fact'] === 'fact_rating';
-        $q = $this->dasar($cfg, $filter)->selectRaw('k.nama_keahlian AS nama, ' . $ukuranSql);
+        $q = $this->dasar($cfg, $filter)->selectRaw('k.nama_keahlian AS nama, '.$ukuranSql);
         if ($perArah) {
             $q->join('dim_arah_rating as a', 'a.arah_key', '=', 'f.arah_key')
                 ->selectRaw('a.deskripsi AS arah')
@@ -172,7 +209,7 @@ class DashboardDwController extends Controller
                 ->orderBy('k.nama_keahlian')->orderBy('a.arah_key');
         } else {
             $q->groupBy('k.keahlian_key', 'k.nama_keahlian')
-                ->orderByRaw($cfg['ukuran'][$cfg['utama']][1] . ' DESC')->orderBy('k.nama_keahlian');
+                ->orderByRaw($cfg['ukuran'][$cfg['utama']][1].' DESC')->orderBy('k.nama_keahlian');
         }
         $ahli = $q->get();
 
@@ -182,19 +219,42 @@ class DashboardDwController extends Controller
         if ($cfg['extra']) {
             $e = $cfg['extra'];
             $extra = $this->dasar($cfg, $filter)
-                ->join($e['tabel'] . ' as x', 'x.' . $e['kunci'], '=', 'f.' . $e['kunci'])
-                ->selectRaw('x.' . $e['nama'] . ' AS nama, ' . $ukuranSql)
-                ->groupBy('x.' . $e['kunci'], 'x.' . $e['nama'])
-                ->orderByRaw($cfg['ukuran'][$cfg['utama']][1] . ' DESC')
+                ->join($e['tabel'].' as x', 'x.'.$e['kunci'], '=', 'f.'.$e['kunci'])
+                ->selectRaw('x.'.$e['nama'].' AS nama, '.$ukuranSql)
+                ->groupBy('x.'.$e['kunci'], 'x.'.$e['nama'])
+                ->orderByRaw($cfg['ukuran'][$cfg['utama']][1].' DESC')
                 ->limit(10)
                 ->get();
             $extraOpsi = DB::connection('dw')->table($e['tabel'])
-                ->select([$e['kunci'] . ' AS id', $e['nama'] . ' AS nama'])
+                ->select([$e['kunci'].' AS id', $e['nama'].' AS nama'])
                 ->orderBy($e['nama'])->get();
         }
 
+        // Lokasi berhierarki (DW1): tingkat mengikuti filter yang dipilih.
+        $tingkatWilayah = null;
+        $kecOpsi = collect();
+        $kelOpsi = collect();
+        if ($cfg['wilayah'] ?? false) {
+            $tingkatWilayah = $filter['kel'] !== null ? 'alamat' : ($filter['kec'] !== null ? 'kelurahan' : 'kecamatan');
+            $kolomWilayah = ['kecamatan' => 'wil.kecamatan', 'kelurahan' => 'wil.kelurahan', 'alamat' => 'x.nama_lokasi'][$tingkatWilayah];
+            $extra = $this->dasar($cfg, $filter)
+                ->join('dim_lokasi as x', 'x.lokasi_key', '=', 'f.lokasi_key')
+                ->selectRaw("COALESCE($kolomWilayah, 'Belum dipetakan') AS nama, ".$ukuranSql)
+                ->groupBy($kolomWilayah)
+                ->orderByRaw($cfg['ukuran'][$cfg['utama']][1].' DESC')
+                ->limit(15)
+                ->get();
+            $wilayahTerpetakan = $this->dasar($cfg, array_replace($filter, ['kec' => null, 'kel' => null]))
+                ->whereNotNull('wil.kecamatan');
+            $kecOpsi = (clone $wilayahTerpetakan)->distinct()->orderBy('wil.kecamatan')->pluck('wil.kecamatan');
+            if ($filter['kec'] !== null) {
+                $kelOpsi = $wilayahTerpetakan->where('wil.kecamatan', $filter['kec'])->whereNotNull('wil.kelurahan')
+                    ->distinct()->orderBy('wil.kelurahan')->pluck('wil.kelurahan');
+            }
+        }
+
         // Pilihan filter.
-        $dasarTanpaFilter = fn () => DB::connection('dw')->table($cfg['fact'] . ' as f')
+        $dasarTanpaFilter = fn () => DB::connection('dw')->table($cfg['fact'].' as f')
             ->join('dim_waktu as w', 'w.waktu_key', '=', 'f.waktu_key');
         $tahunOpsi = $dasarTanpaFilter()->distinct()->orderBy('w.tahun')->pluck('w.tahun');
         $bulanOpsi = collect();
@@ -213,6 +273,9 @@ class DashboardDwController extends Controller
             'perArah' => $perArah,
             'extra' => $extra,
             'extraOpsi' => $extraOpsi,
+            'tingkatWilayah' => $tingkatWilayah,
+            'kecOpsi' => $kecOpsi,
+            'kelOpsi' => $kelOpsi,
             'tahunOpsi' => $tahunOpsi,
             'bulanOpsi' => $bulanOpsi,
             'ahliOpsi' => $ahliOpsi,
@@ -223,7 +286,7 @@ class DashboardDwController extends Controller
     /** Kueri dasar: fakta + waktu + keahlian, dengan semua filter (slice/dice) dipasang. */
     private function dasar(array $cfg, array $filter): Builder
     {
-        $q = DB::connection('dw')->table($cfg['fact'] . ' as f')
+        $q = DB::connection('dw')->table($cfg['fact'].' as f')
             ->join('dim_waktu as w', 'w.waktu_key', '=', 'f.waktu_key')
             ->join('dim_keahlian as k', 'k.keahlian_key', '=', 'f.keahlian_key');
 
@@ -237,20 +300,66 @@ class DashboardDwController extends Controller
             $q->where('f.keahlian_key', $filter['keahlian']);
         }
         if ($filter['extra'] !== null && $cfg['extra']) {
-            $q->where('f.' . $cfg['extra']['kunci'], $filter['extra']);
+            $q->where('f.'.$cfg['extra']['kunci'], $filter['extra']);
+        }
+        if ($cfg['wilayah']) {
+            $q->leftJoinSub($cfg['wilayah'], 'wil', 'wil.id_pekerjaan', '=', 'f.id_pekerjaan');
+            if ($filter['kec'] !== null) {
+                $q->where('wil.kecamatan', $filter['kec']);
+            }
+            if ($filter['kel'] !== null) {
+                $q->where('wil.kelurahan', $filter['kel']);
+            }
         }
 
         return $q;
+    }
+
+    private function wilayahLowongan(): ?Builder
+    {
+        $operasional = DB::connection();
+        $dw = DB::connection('dw');
+
+        if (! in_array($operasional->getDriverName(), ['mysql', 'mariadb'], true)
+            || $operasional->getConfig('host') !== $dw->getConfig('host')
+            || (string) $operasional->getConfig('port') !== (string) $dw->getConfig('port')
+            || (string) $operasional->getConfig('unix_socket') !== (string) $dw->getConfig('unix_socket')) {
+            return null;
+        }
+
+        $schema = $operasional->getDatabaseName();
+        $wilayah = $dw->table($schema.'.pekerjaan as p')
+            ->join($schema.'.kecamatan as kec', 'kec.id_kecamatan', '=', 'p.id_kecamatan')
+            ->join($schema.'.kelurahan as kel', function ($join): void {
+                $join->on('kel.id_kelurahan', '=', 'p.id_kelurahan')
+                    ->on('kel.id_kecamatan', '=', 'kec.id_kecamatan');
+            })
+            ->select(['p.id_pekerjaan', 'kec.nama as kecamatan', 'kel.nama as kelurahan']);
+
+        $adaWilayah = $dw->table('fact_lowongan as f')
+            ->joinSub($wilayah, 'wil', 'wil.id_pekerjaan', '=', 'f.id_pekerjaan')->exists();
+
+        return $adaWilayah ? $wilayah : null;
     }
 
     private function ukuranSql(array $cfg): string
     {
         $bagian = [];
         foreach ($cfg['ukuran'] as $kolom => [, $sql]) {
-            $bagian[] = $sql . ' AS ' . $kolom;
+            $bagian[] = $sql.' AS '.$kolom;
         }
 
         return implode(', ', $bagian);
+    }
+
+    private function teks(mixed $nilai): ?string
+    {
+        if (! is_string($nilai)) {
+            return null;
+        }
+        $nilai = trim($nilai);
+
+        return $nilai === '' ? null : mb_substr($nilai, 0, 80);
     }
 
     private function angka(mixed $nilai): ?int

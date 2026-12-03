@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Pencari;
 use App\Http\Controllers\Controller;
 use App\Models\PencariKerja;
 use App\Support\ProfileUpdate;
+use App\Support\Wilayah;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -49,6 +50,8 @@ class ProfilController extends Controller
                     'string',
                     'max:500',
                 ],
+
+                ...Wilayah::rules($request),
 
                 'no_telpon' => [
                     'required',

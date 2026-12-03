@@ -111,7 +111,7 @@
         </div>
 
         <hr style="border: 0; border-top: 1px solid var(--color-border); margin: 2rem 0;">
-
+        @include('partials.wilayah', ['gaya' => 'form', 'kecamatanId' => $pekerjaan->id_kecamatan, 'kelurahanId' => $pekerjaan->id_kelurahan])
         <div class="form-group">
             <label class="form-label">Alamat Lengkap (Lokasi)</label>
             <textarea name="lokasi" class="form-control @error('lokasi') is-invalid @enderror" style="min-height: 80px;">{{ old('lokasi', $pekerjaan->lokasi) }}</textarea>

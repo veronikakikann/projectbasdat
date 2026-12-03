@@ -51,6 +51,8 @@
             @error('email') <div class="invalid-feedback">⚠️ {{ $message }}</div> @enderror
         </div>
 
+        @include('partials.wilayah', ['gaya' => 'form', 'kecamatanId' => $user->id_kecamatan, 'kelurahanId' => $user->id_kelurahan])
+
         <div class="form-group">
             <label class="form-label">Alamat Lengkap</label>
             <textarea name="alamat" class="form-control @error('alamat') is-invalid @enderror" style="min-height: 80px;">{{ old('alamat', $user->alamat) }}</textarea>

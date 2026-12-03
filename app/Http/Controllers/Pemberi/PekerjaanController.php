@@ -9,6 +9,7 @@ use App\Models\Lamaran;
 use App\Models\Notifikasi;
 use App\Models\Pekerjaan;
 use App\Models\Rating;
+use App\Support\Wilayah;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -129,7 +130,7 @@ class PekerjaanController extends Controller
         Request $request
     ) {
         $data = $request->validate(
-            $this->rules()
+            $this->rules($request)
         );
 
         $pekerjaan = DB::transaction(
@@ -226,7 +227,7 @@ class PekerjaanController extends Controller
         $this->milik($pekerjaan);
 
         $data = $request->validate(
-            $this->rules()
+            $this->rules($request)
         );
 
         $error = DB::transaction(
@@ -473,7 +474,7 @@ class PekerjaanController extends Controller
 
     // ---------------------------------------------------------------
 
-    private function rules(): array
+    private function rules(Request $request): array
     {
         return [
             'nama_pekerjaan' => 'required|string|max:150',
@@ -483,6 +484,8 @@ class PekerjaanController extends Controller
             'deskripsi' => 'required|string|max:2000',
 
             'lokasi' => 'required|string|max:500',
+
+            ...Wilayah::rules($request),
 
             'tanggal_pengerjaan' => 'required|date|after_or_equal:today',
 

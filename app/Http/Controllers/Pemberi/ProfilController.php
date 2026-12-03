@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\PemberiKerja;
 use App\Models\Rating;
 use App\Support\ProfileUpdate;
+use App\Support\Wilayah;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -41,6 +42,7 @@ class ProfilController extends Controller
         $data = $request->validate([
             'nama' => 'required|string|max:100',
             'alamat' => 'required|string|max:500',
+            ...Wilayah::rules($request),
             'no_telpon' => 'required|string|max:15',
             'email' => [
                 'required', 'email', 'max:100',

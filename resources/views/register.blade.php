@@ -346,6 +346,7 @@
 
             </div>
 
+            @include('partials.wilayah', ['gaya' => 'register'])
 
             <!-- ALAMAT -->
 

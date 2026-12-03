@@ -16,6 +16,7 @@ use Database\Seeders\DemoPemberiSeeder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -42,6 +43,10 @@ class RoleCrudTest extends TestCase
             'nik' => fake()->unique()->numerify('################'),
             'nama' => 'Akun Uji',
             'alamat' => 'Jalan Pengujian',
+            'id_kecamatan' => DB::table('kelurahan')->where('nama', 'Ngagel')->value('id_kecamatan'),
+            'id_kelurahan' => DB::table('kelurahan')->where('nama', 'Ngagel')->value('id_kelurahan'),
+            'latitude' => -7.28,
+            'longitude' => 112.75,
             'no_telpon' => '08123456789',
             'email' => fake()->unique()->safeEmail(),
             'password' => 'password123',
@@ -59,6 +64,8 @@ class RoleCrudTest extends TestCase
             'id_keahlian' => $skill->id_keahlian,
             'deskripsi' => 'Membersihkan AC',
             'lokasi' => 'Surabaya',
+            'id_kecamatan' => DB::table('kelurahan')->where('nama', 'Ngagel')->value('id_kecamatan'),
+            'id_kelurahan' => DB::table('kelurahan')->where('nama', 'Ngagel')->value('id_kelurahan'),
             'tanggal_pengerjaan' => now()->addDay()->toDateString(),
             'jumlah_pekerja' => 2,
             'upah' => 150000,
@@ -636,6 +643,39 @@ class RoleCrudTest extends TestCase
             ->assertOk()->assertSee($available->nama_pekerjaan)->assertDontSee($completed->nama_pekerjaan);
         $this->get(route('pemberi.pekerjaan.show', $completed))
             ->assertOk()->assertDontSee('Selesaikan Pembayaran')->assertSee('Lihat Bukti Pembayaran');
+    }
+
+    public function test_wilayah_selectors_keep_saved_values_and_require_a_matching_pair(): void
+    {
+        $data = $this->accountData();
+        $kecamatan = (int) $data['id_kecamatan'];
+        $kelurahan = (int) $data['id_kelurahan'];
+        $otherKelurahan = DB::table('kelurahan')->where('id_kecamatan', '!=', $kecamatan)->value('id_kelurahan');
+        $worker = PencariKerja::factory()->create();
+        $employer = PemberiKerja::factory()->create();
+
+        $this->get(route('register'))->assertOk()->assertSee('Ngagel');
+        $this->loginAs('pencari_kerja', $worker);
+        $this->get(route('pencari.profil.edit'))->assertOk()->assertSee('name="id_kelurahan"', false);
+        $this->put(route('pencari.profil.update'), array_replace($data, ['id_kelurahan' => $otherKelurahan]))
+            ->assertSessionHasErrors('id_kelurahan');
+        $this->put(route('pencari.profil.update'), $data)->assertRedirect(route('pencari.profil'));
+        $this->assertEquals($kecamatan, $worker->fresh()->id_kecamatan);
+        $this->assertEquals($kelurahan, $worker->fresh()->id_kelurahan);
+
+        $this->loginAs('pemberi_kerja', $employer);
+        $this->put(route('pemberi.profil.update'), $this->accountData())
+            ->assertRedirect(route('pemberi.profil.show'));
+        $this->assertEquals($kelurahan, $employer->fresh()->id_kelurahan);
+
+        $job = Pekerjaan::factory()->for($employer, 'pemberiKerja')->create([
+            'id_kecamatan' => $kecamatan,
+            'id_kelurahan' => $kelurahan,
+        ]);
+        $this->get(route('pemberi.pekerjaan.edit', $job))
+            ->assertOk()
+            ->assertSee('value="'.$kecamatan.'" selected', false)
+            ->assertSee('var kelAwal = "'.$kelurahan.'"', false);
     }
 
     public function test_demo_seeder_creates_skills_and_preserves_existing_progress(): void
