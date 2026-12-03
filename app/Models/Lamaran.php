@@ -20,6 +20,7 @@ class Lamaran extends Model
         'id_pencari',
         'status_lamaran',
         'tanggal_submit',
+        'tanggal_selesai',
     ];
 
     /**

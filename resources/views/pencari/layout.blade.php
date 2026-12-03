@@ -489,6 +489,12 @@
                 </a>
             </li>
 
+            <li class="nav-item">
+                <a href="{{ route('lamaran.chat.index') }}" class="nav-link {{ request()->routeIs('lamaran.chat.*') ? 'active' : '' }}">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 11.5a7.5 7.5 0 0 1-7.5 7.5H8l-5 3v-5a7.5 7.5 0 0 1-2-5.5A7.5 7.5 0 0 1 8.5 4h5a7.5 7.5 0 0 1 7.5 7.5Z"/><path d="M7 11.5h8"/></svg>
+                    Chat
+                </a>
+            </li>
         </ul>
 
         <!-- Pusat Bantuan -->

@@ -424,6 +424,10 @@ Route::middleware('role:pencari_kerja')
     });
 
 
+Route::get('/chat', [LamaranChatController::class, 'index'])
+    ->middleware('role:pemberi_kerja,pencari_kerja')
+    ->name('lamaran.chat.index');
+
 Route::middleware('role:pemberi_kerja,pencari_kerja')
     ->prefix('lamaran/{lamaran:id_lamaran}/chat')
     ->name('lamaran.chat.')

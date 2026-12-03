@@ -620,7 +620,11 @@ $bisaUploadBukti =
 
             <div class="alert alert-success">
                 ✅ Lamaran kamu diterima.
-                Pemberi Kerja akan memulai pekerjaan sebelum kamu mengunggah bukti pengerjaan.
+                @if($bisaUploadBukti)
+                    Pekerjaan sudah dimulai. Kamu bisa mengunggah bukti pengerjaan.
+                @elseif(in_array($pekerjaan->status_pekerjaan, ['tersedia', 'penuh'], true))
+                    Menunggu pemberi kerja memulai pekerjaan sebelum kamu bisa mengunggah bukti.
+                @endif
             </div>
 
             @if($bisaUploadBukti)

@@ -8,6 +8,9 @@ use App\Models\PemberiKerja;
 use App\Models\PencariKerja;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -86,6 +89,103 @@ class LamaranChatTest extends TestCase
         $this->get($feed)->assertForbidden();
         $this->post($send, ['pesan' => 'Halo'])->assertForbidden();
         $this->assertDatabaseCount('pesan_lamaran', 0);
+    }
+
+    public function test_inbox_filters_and_locks_sent_messages_at_midnight_for_both_participants(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-03 23:59:59', 'Asia/Jakarta'));
+        $worker = PencariKerja::factory()->create(['nama' => 'Pekerja Uji']);
+        $employer = PemberiKerja::factory()->create(['nama' => 'Pemberi Uji']);
+        $today = Lamaran::factory()->for($worker, 'pencariKerja')->create([
+            'status_lamaran' => 'selesai',
+            'tanggal_selesai' => '2026-12-03',
+        ]);
+        $today->pekerjaan->update([
+            'id_pemberi' => $employer->getKey(),
+            'nama_pekerjaan' => 'Selesai Hari Ini',
+            'lokasi' => 'Jalan Merdeka 12',
+        ]);
+
+        $yesterday = Lamaran::factory()->for($worker, 'pencariKerja')->create([
+            'status_lamaran' => 'selesai',
+            'tanggal_selesai' => null,
+        ]);
+        $yesterday->pekerjaan->update([
+            'id_pemberi' => $employer->getKey(),
+            'nama_pekerjaan' => 'Selesai Kemarin',
+        ]);
+        BuktiPenyelesaian::factory()->for($yesterday, 'lamaran')->create([
+            'tanggal_upload' => '2026-12-02 17:00:00',
+        ]);
+        $active = Lamaran::factory()->for($worker, 'pencariKerja')->create(['status_lamaran' => 'diterima']);
+        $active->pekerjaan->update([
+            'id_pemberi' => $employer->getKey(),
+            'nama_pekerjaan' => 'Pekerjaan Aktif',
+        ]);
+        $private = Lamaran::factory()->create(['status_lamaran' => 'diterima']);
+        $private->pekerjaan->update(['nama_pekerjaan' => 'Percakapan Orang Lain']);
+
+        DB::table('pesan_lamaran')->insert([
+            ['id_lamaran' => $today->getKey(), 'peran_pengirim' => 'pemberi_kerja', 'pesan' => 'Pesan hari ini', 'dikirim_pada' => '2026-12-03 08:00:00'],
+            ['id_lamaran' => $yesterday->getKey(), 'peran_pengirim' => 'pencari_kerja', 'pesan' => 'Riwayat kemarin', 'dikirim_pada' => '2026-12-02 15:00:00'],
+        ]);
+
+        foreach (['pencari_kerja' => $worker, 'pemberi_kerja' => $employer] as $role => $account) {
+            $this->loginAs($role, $account);
+            $this->get(route('lamaran.chat.index'))->assertOk()
+                ->assertSeeInOrder(['Selesai Hari Ini', 'Selesai Kemarin', 'Pekerjaan Aktif'])
+                ->assertSee('Jalan Merdeka 12')
+                ->assertSee($role === 'pencari_kerja' ? $employer->nama : $worker->nama)
+                ->assertDontSee('Percakapan Orang Lain');
+            $this->get(route('lamaran.chat.index', ['status' => 'aktif']))
+                ->assertOk()->assertSee('Selesai Hari Ini')->assertSee('Pekerjaan Aktif')->assertDontSee('Selesai Kemarin');
+            $this->get(route('lamaran.chat.index', ['status' => 'selesai']))
+                ->assertOk()->assertSee('Selesai Kemarin')->assertDontSee('Selesai Hari Ini');
+            $this->get(route('lamaran.chat.show', $today))
+                ->assertOk()->assertSee('Jalan Merdeka 12')->assertSee('Kirim Pesan');
+            $this->get(route('lamaran.chat.show', $yesterday))
+                ->assertOk()->assertSee('Riwayat kemarin')->assertDontSee('Kirim Pesan');
+            $this->post(route('lamaran.chat.store', $today), ['pesan' => 'Sebelum tengah malam'])
+                ->assertRedirect(route('lamaran.chat.show', $today));
+        }
+
+        $this->travelTo(Carbon::parse('2026-12-04 00:00:00', 'Asia/Jakarta'));
+        foreach (['pencari_kerja' => $worker, 'pemberi_kerja' => $employer] as $role => $account) {
+            $this->loginAs($role, $account);
+            $this->get(route('lamaran.chat.index', ['status' => 'selesai']))
+                ->assertOk()->assertSee('Selesai Hari Ini')->assertSee('Selesai Kemarin')->assertDontSee('Pekerjaan Aktif');
+            $this->get(route('lamaran.chat.show', $today))
+                ->assertOk()->assertSee('Sebelum tengah malam')->assertDontSee('Kirim Pesan');
+            $this->get(route('lamaran.chat.pesan', $today))->assertOk()->assertHeader('X-Chat-Closed', '1');
+            $this->post(route('lamaran.chat.store', $today), ['pesan' => 'Setelah tengah malam'])->assertForbidden();
+        }
+        $this->assertDatabaseMissing('pesan_lamaran', ['pesan' => 'Setelah tengah malam']);
+    }
+
+    public function test_payment_records_the_chat_completion_date(): void
+    {
+        Storage::fake('local');
+        $this->travelTo(Carbon::parse('2026-12-03 17:00:00', 'Asia/Jakarta'));
+        $lamaran = Lamaran::factory()->create(['status_lamaran' => 'diterima']);
+        $job = $lamaran->pekerjaan;
+        $job->update(['status_pekerjaan' => 'sedang_dikerjakan']);
+        BuktiPenyelesaian::factory()->for($lamaran, 'lamaran')->create([
+            'foto_bukti_kerja' => 'bukti/pengerjaan/bukti.pdf',
+            'tanggal_upload' => '2026-12-01 10:00:00',
+        ]);
+
+        $this->loginAs('pemberi_kerja', $job->pemberiKerja);
+        $this->post(route('pemberi.bukti.store', $job), [
+            'id_lamaran' => $lamaran->getKey(),
+            'foto_bukti_bayar' => UploadedFile::fake()->create('bayar.pdf', 20, 'application/pdf'),
+        ])->assertRedirect(route('pemberi.pekerjaan.show', $job));
+
+        $this->assertDatabaseHas('lamaran', [
+            'id_lamaran' => $lamaran->getKey(),
+            'status_lamaran' => 'selesai',
+            'tanggal_selesai' => '2026-12-03',
+        ]);
+        $this->get(route('lamaran.chat.show', $lamaran))->assertOk()->assertSee('Kirim Pesan');
     }
 
     private function loginAs(string $role, Model $account): void

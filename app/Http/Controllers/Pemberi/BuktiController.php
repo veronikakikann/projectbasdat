@@ -64,7 +64,10 @@ class BuktiController extends Controller
                     'foto_bukti_bayar' => $newPath,
                     'catatan_bayar' => $data['catatan_bayar'] ?? null,
                 ]);
-                $lamaran->update(['status_lamaran' => 'selesai']);
+                $lamaran->update([
+                    'status_lamaran' => 'selesai',
+                    'tanggal_selesai' => today()->toDateString(),
+                ]);
                 Notifikasi::kirim($lamaran->id_pencari, 'pencari_kerja',
                     'Pembayaran untuk "'.$current->nama_pekerjaan.'" telah dikonfirmasi. Kamu sekarang bisa memberi rating.',
                     route('pekerjaan.show', $current, false));

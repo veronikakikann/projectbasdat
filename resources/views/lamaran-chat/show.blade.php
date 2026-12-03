@@ -6,9 +6,6 @@
 @php
     $isEmployer = $role === 'pemberi_kerja';
     $contactName = $isEmployer ? $lamaran->pencariKerja->nama : $lamaran->pekerjaan->pemberiKerja->nama;
-    $backUrl = $isEmployer
-        ? route('pemberi.pelamar.index', $lamaran->id_pekerjaan)
-        : route('pencari.lamaran-saya');
     $bukti = $lamaran->buktiPenyelesaian;
 @endphp
 
@@ -107,18 +104,28 @@
     .chat-composer button {
         align-self: flex-end;
         padding: .6rem 1.25rem;
-        background: var(--color-primary);
-        color: var(--color-ink);
+        background: #123047;
+        color: #fff;
         border: 0;
         font-weight: 700;
         cursor: pointer;
     }
+
+    .chat-composer button:hover {
+        background: #234d69;
+    }
+
+    .chat-composer button:focus-visible {
+        outline: 2px solid #123047;
+        outline-offset: 2px;
+    }
 </style>
 
 <section class="chat-room">
-    <a href="{{ $backUrl }}">← Kembali ke Daftar Lamaran</a>
+    <a href="{{ route('lamaran.chat.index', $chatTertutup ? ['status' => 'selesai'] : []) }}">← Kembali ke Chat</a>
     <h2>{{ $contactName }}</h2>
     <p class="chat-context">{{ $lamaran->pekerjaan->nama_pekerjaan }}</p>
+    <p class="chat-context">Alamat pekerjaan: {{ $lamaran->pekerjaan->lokasi ?: 'Belum dicantumkan' }}</p>
 
     @if($bukti?->foto_bukti_kerja || $bukti?->foto_bukti_bayar)
         <div class="chat-proof">
@@ -131,7 +138,12 @@
         @include('lamaran-chat.pesan')
     </div>
 
-    <form class="chat-composer" method="POST" action="{{ route('lamaran.chat.store', $lamaran) }}">
+    <p id="chat-closed" class="revision-note" role="status" @unless($chatTertutup) hidden @endunless>
+        Chat ditutup mulai H+1 setelah pekerjaan selesai. Riwayat pesan tetap bisa dibaca.
+    </p>
+
+    @unless($chatTertutup)
+    <form id="chat-composer" class="chat-composer" method="POST" action="{{ route('lamaran.chat.store', $lamaran) }}">
         @csrf
         <label for="pesan">Pesan</label>
         <textarea id="pesan" name="pesan" rows="2" maxlength="2000" required>{{ old('pesan') }}</textarea>
@@ -140,12 +152,15 @@
         @enderror
         <button type="submit">Kirim Pesan</button>
     </form>
+    @endunless
 </section>
 
-@if(!request()->has('cursor'))
+@if(!$chatTertutup && !request()->has('cursor'))
     <script>
         (() => {
             const history = document.getElementById('chat-history');
+            const composer = document.getElementById('chat-composer');
+            let closed = false;
             const atBottom = () => history.scrollHeight - history.clientHeight - history.scrollTop < 32;
             const scrollToLatest = () => { history.scrollTop = history.scrollHeight; };
 
@@ -153,9 +168,14 @@
 
             async function refreshMessages() {
                 try {
-                    if (document.hidden || !atBottom() || history.contains(document.activeElement)) return;
+                    if (document.hidden) return;
                     const response = await fetch(history.dataset.feed, { cache: 'no-store' });
                     if (!response.ok || response.redirected) return;
+                    if (response.headers.get('X-Chat-Closed') === '1') {
+                        closed = true;
+                        composer.remove();
+                        document.getElementById('chat-closed').hidden = false;
+                    }
                     const messages = await response.text();
                     if (history.innerHTML.trim() !== messages.trim() && atBottom() && !history.contains(document.activeElement)) {
                         history.innerHTML = messages;
@@ -164,7 +184,7 @@
                 } catch {
                     // Keep the current conversation visible when the connection drops.
                 } finally {
-                    window.setTimeout(refreshMessages, 5000);
+                    if (!closed) window.setTimeout(refreshMessages, 5000);
                 }
             }
 

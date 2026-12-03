@@ -18,7 +18,8 @@ class LamaranController extends Controller
     {
         $tabs = [
             'menunggu' => 'Diajukan',
-            'diterima' => 'Diterima / Berjalan',
+            'diterima' => 'Diterima',
+            'berjalan' => 'Berjalan',
             'selesai' => 'Selesai',
             'ditolak' => 'Ditolak',
         ];
@@ -36,7 +37,17 @@ class LamaranController extends Controller
                 'id_pencari',
                 $idPencari
             )
-            ->when($status, fn ($query) => $query->where('status_lamaran', $status))
+            ->when($status, function ($query) use ($status): void {
+                $query->where('status_lamaran', $status === 'berjalan' ? 'diterima' : $status);
+
+                if (in_array($status, ['diterima', 'berjalan'], true)) {
+                    $query->whereHas('pekerjaan', fn ($job) => $job->where(
+                        'status_pekerjaan',
+                        $status === 'berjalan' ? '=' : '!=',
+                        'sedang_dikerjakan'
+                    ));
+                }
+            })
             ->orderByDesc(
                 'tanggal_submit'
             )

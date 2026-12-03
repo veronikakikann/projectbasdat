@@ -232,6 +232,10 @@
                 <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
                 Semua Pelamar
             </a>
+            <a href="{{ route('lamaran.chat.index') }}" class="menu-item {{ request()->routeIs('lamaran.chat.*') ? 'is-active' : '' }}">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a7.5 7.5 0 0 1-7.5 7.5H8l-5 3v-5a7.5 7.5 0 0 1-2-5.5A7.5 7.5 0 0 1 8.5 4h5a7.5 7.5 0 0 1 7.5 7.5Z"/><path d="M7 11.5h8"/></svg>
+                Chat
+            </a>
         </nav>
 
         <div class="support-card">

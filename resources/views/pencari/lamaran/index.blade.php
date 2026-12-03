@@ -340,6 +340,10 @@
 <div class="application-list">
 
     @foreach($lamaran as $item)
+        @php
+            $sedangDikerjakan = $item->status_lamaran === 'diterima'
+                && $item->pekerjaan->status_pekerjaan === 'sedang_dikerjakan';
+        @endphp
 
         <div class="application-card">
 
@@ -369,7 +373,7 @@
                 @elseif($item->status_lamaran === 'diterima')
 
                     <span class="status-badge status-diterima">
-                        Diterima
+                        {{ $sedangDikerjakan ? 'Sedang Dikerjakan' : 'Diterima' }}
                     </span>
 
                 @elseif($item->status_lamaran === 'ditolak')
@@ -393,6 +397,10 @@
                 @endif
 
             </div>
+
+            @if($item->status_lamaran === 'diterima' && in_array($item->pekerjaan->status_pekerjaan, ['tersedia', 'penuh'], true))
+                <p class="revision-note">Menunggu pemberi kerja memulai pekerjaan sebelum kamu bisa mengunggah bukti.</p>
+            @endif
 
             <div class="application-info">
 
@@ -496,10 +504,7 @@
                         Lihat Detail
                     </a>
 
-                    @if(
-                        $item->status_lamaran === 'diterima'
-                        && $item->pekerjaan->status_pekerjaan === 'sedang_dikerjakan'
-                    )
+                    @if($sedangDikerjakan)
 
                         <a
                             href="{{ route('pencari.bukti.create', $item->id_lamaran) }}"
