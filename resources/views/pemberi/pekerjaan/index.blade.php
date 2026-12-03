@@ -106,7 +106,7 @@
 
 <div class="page-header-action">
     <div>
-        <h2 style="font-family: 'Manrope', sans-serif; font-size: 1.5rem; color: var(--color-ink);">Daftar Lowongan</h2>
+        <h2 style="font-family: 'Manrope', sans-serif; font-size: 1.5rem; color: var(--color-ink);">Lowongan Saya</h2>
         <p style="color: var(--color-ink-soft); font-size: 0.9rem; margin-top: 0.25rem;">Kelola semua pekerjaan yang telah Anda terbitkan.</p>
     </div>
     <a href="{{ route('pemberi.pekerjaan.create') }}" class="btn-primary">
@@ -121,6 +121,13 @@
         ✅ {{ session('success') }}
     </div>
 @endif
+
+<nav class="revision-tabs" aria-label="Status lowongan">
+    @foreach(['' => 'Semua', 'tersedia' => 'Tersedia', 'ada_pelamar' => 'Ada Pelamar', 'sedang_dikerjakan' => 'Berjalan', 'selesai' => 'Selesai', 'ditutup' => 'Ditutup'] as $key => $label)
+        <a href="{{ route('pemberi.pekerjaan.index', $key === '' ? [] : ['status' => $key]) }}"
+            @if(($status ?? '') === $key) aria-current="page" @endif>{{ $label }}</a>
+    @endforeach
+</nav>
 
 <div class="table-card">
     <table class="modern-table">
@@ -145,7 +152,7 @@
                 </td>
                 <td>
                     <span class="status-badge status-{{ strtolower($p->status_pekerjaan) }}">
-                        {{ $p->status_pekerjaan }}
+                        {{ \App\Models\Pekerjaan::LABEL_STATUS[$p->status_pekerjaan] ?? $p->status_pekerjaan }}
                     </span>
                 </td>
                 <td>
@@ -163,7 +170,7 @@
             <tr>
                 <td colspan="5" style="text-align: center; padding: 3rem 1rem; color: var(--color-ink-soft);">
                     <svg viewBox="0 0 24 24" width="48" height="48" stroke="currentColor" stroke-width="1.5" fill="none" style="margin-bottom: 1rem; opacity: 0.5;"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-                    <p style="font-size: 1rem; font-weight: 500;">Belum ada lowongan yang diterbitkan.</p>
+                    <p style="font-size: 1rem; font-weight: 500;">Belum ada lowongan untuk filter ini.</p>
                 </td>
             </tr>
             @endforelse

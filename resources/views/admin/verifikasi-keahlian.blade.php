@@ -42,6 +42,11 @@
                             @csrf
                             @method('PATCH')
                             <input type="hidden" name="kembali_ke" value="{{ $filter }}">
+                            <input type="hidden" name="pengajuan_form" value="{{ $item->getKey() }}">
+                            <div class="field">
+                                <label for="alasan-{{ $item->getKey() }}">Alasan penolakan (wajib jika ditolak)</label>
+                                <textarea id="alasan-{{ $item->getKey() }}" name="alasan_penolakan" rows="2" maxlength="1000">{{ (int) old('pengajuan_form') === $item->getKey() ? old('alasan_penolakan') : $item->alasan_penolakan }}</textarea>
+                            </div>
                             <div class="field" style="margin-bottom:.5rem">
                                 <select name="id_keahlian" aria-label="Kategori keahlian">
                                     <option value="">-- Pilih kategori --</option>

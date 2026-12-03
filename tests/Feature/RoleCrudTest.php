@@ -251,7 +251,7 @@ class RoleCrudTest extends TestCase
     public function test_skill_submission_rejection_resubmission_and_admin_verification(): void
     {
         $worker = PencariKerja::factory()->create();
-        $admin = Admin::factory()->create();
+        $admin = Admin::factory()->create(['status_verifikasi' => 'terverifikasi']);
         $this->loginAs('pencari_kerja', $worker);
         $data = ['judul_keahlian' => 'Teknisi AC', 'deskripsi_keahlian' => 'Mampu memperbaiki AC',
             'file_surat_rekomendasi' => UploadedFile::fake()->create('surat.pdf', 10, 'application/pdf'),
@@ -268,9 +268,15 @@ class RoleCrudTest extends TestCase
         $this->patch(route('admin.verifikasi-keahlian.keputusan', $submission),
             ['status_verifikasi_keahlian' => 'terverifikasi'])->assertSessionHasErrors('id_keahlian');
         $this->patch(route('admin.verifikasi-keahlian.keputusan', $submission),
-            ['status_verifikasi_keahlian' => 'ditolak'])->assertSessionHasNoErrors();
+            ['status_verifikasi_keahlian' => 'ditolak'])->assertSessionHasErrors('alasan_penolakan');
+        $this->patch(route('admin.verifikasi-keahlian.keputusan', $submission), [
+            'status_verifikasi_keahlian' => 'ditolak',
+            'alasan_penolakan' => 'Surat belum mencantumkan nama.',
+        ])->assertSessionHasNoErrors();
 
         $this->loginAs('pencari_kerja', $worker);
+        $this->get(route('keahlian_pencari_kerja.index', ['status' => 'ditolak']))
+            ->assertOk()->assertSee('Surat belum mencantumkan nama.');
         $oldPath = $submission->file_surat_rekomendasi;
         $this->put(route('keahlian_pencari_kerja.update', $submission), [
             'judul_keahlian' => 'Teknisi AC diperbarui', 'deskripsi_keahlian' => 'Bukti baru',
@@ -285,6 +291,13 @@ class RoleCrudTest extends TestCase
             'status_verifikasi_keahlian' => 'terverifikasi', 'id_keahlian' => $skill->id_keahlian,
         ])->assertSessionHasNoErrors();
         $this->assertSame($skill->id_keahlian, $submission->fresh()->id_keahlian);
+        $application = Lamaran::factory()->for($worker, 'pencariKerja')->create();
+        $this->loginAs('pemberi_kerja', PemberiKerja::factory()->create());
+        $this->get(route('dokumen.keahlian', $submission))->assertForbidden();
+        $this->loginAs('pemberi_kerja', $application->pekerjaan->pemberiKerja);
+        $this->get(route('pemberi.pelamar.index', $application->pekerjaan))
+            ->assertOk()->assertSee('Lihat surat');
+        $this->get(route('dokumen.keahlian', $submission))->assertOk();
         $this->loginAs('pencari_kerja', $worker);
         $this->put(route('keahlian_pencari_kerja.update', $submission), [
             'judul_keahlian' => 'Ubah', 'deskripsi_keahlian' => 'Ubah',
@@ -457,10 +470,12 @@ class RoleCrudTest extends TestCase
     {
         $one = PencariKerja::factory()->create();
         $two = PencariKerja::factory()->create();
-        $own = Notifikasi::kirim($one->id_pencari, 'pencari_kerja', 'Pesan milik satu');
+        $job = Pekerjaan::factory()->create(['status_pekerjaan' => 'tersedia']);
+        $target = route('pekerjaan.show', $job, false);
+        $own = Notifikasi::kirim($one->id_pencari, 'pencari_kerja', 'Pesan milik satu', $target);
         $other = Notifikasi::kirim($two->id_pencari, 'pencari_kerja', 'Pesan rahasia dua');
         $this->loginAs('pencari_kerja', $one);
-        $this->get(route('pencari.notifikasi'))->assertOk()->assertSee('Pesan milik satu')->assertDontSee('Pesan rahasia dua');
+        $this->get(route('pencari.notifikasi'))->assertOk()->assertSee('Pesan milik satu')->assertSee('href="'.$target.'"', false)->assertDontSee('Pesan rahasia dua');
         $this->assertEquals(1, $own->fresh()->status_baca);
         $this->assertEquals(0, $other->fresh()->status_baca);
     }
@@ -476,7 +491,8 @@ class RoleCrudTest extends TestCase
         $near = Pekerjaan::factory()->create(['id_keahlian' => $skill->id_keahlian, 'nama_pekerjaan' => 'Dekat', 'latitude' => -7.251, 'longitude' => 112.751]);
         Pekerjaan::factory()->create(['id_keahlian' => $skill->id_keahlian, 'nama_pekerjaan' => 'Jauh', 'latitude' => -6.2, 'longitude' => 106.8]);
         $this->loginAs('pencari_kerja', $worker);
-        $this->get(route('pencari.cari-pekerjaan'))->assertOk()->assertSee('Dekat')->assertDontSee('Jauh');
+        Pekerjaan::factory()->create(['id_keahlian' => $skill->id_keahlian, 'nama_pekerjaan' => 'Tanpa latitude', 'latitude' => null, 'longitude' => 112.751]);
+        $this->get(route('pencari.cari-pekerjaan'))->assertOk()->assertSee('Dekat')->assertDontSee('Jauh')->assertDontSee('Tanpa latitude');
         $this->get(route('pekerjaan.show', $near))->assertOk();
         $this->get(route('pencari.dashboard'))->assertOk();
         $this->get(route('pencari.profil'))->assertOk();
@@ -562,6 +578,64 @@ class RoleCrudTest extends TestCase
         $this->post(route('login.process'), ['role' => 'pencari_kerja', 'email' => $worker->email, 'password' => 'password123'])
             ->assertSessionHas('error')->assertSessionMissing('login');
         $this->assertNull(session('_old_input.password'));
+    }
+
+    public function test_rejected_worker_can_reapply_from_login_without_dashboard_access(): void
+    {
+        $account = PencariKerja::factory()->create([
+            'status_verifikasi' => 'ditolak',
+            'alasan_penolakan' => 'Verifikasi alamat belum lengkap.',
+        ]);
+
+        $this->post(route('login.ajukan-ulang'))->assertSessionHas('error');
+        $this->get(route('login'))->assertDontSee('Verifikasi alamat belum lengkap.');
+        $this->post(route('login.process'), [
+            'role' => 'pencari_kerja', 'email' => $account->email, 'password' => 'password123',
+        ])->assertRedirect(route('login'))->assertSessionMissing('login');
+        $this->get(route('login'))->assertOk()->assertSee('Verifikasi alamat belum lengkap.')->assertSee('Ajukan ulang');
+        $this->get(route('pencari.profil.edit'))->assertRedirect(route('login'));
+        $this->get(route('pencari.dashboard'))->assertRedirect(route('login'));
+        $this->post(route('login.ajukan-ulang'))->assertRedirect(route('login'))
+            ->assertSessionHas('success')->assertSessionMissing('login');
+        $this->assertSame('menunggu', $account->fresh()->status_verifikasi);
+        $this->assertNull($account->fresh()->alasan_penolakan);
+        $this->post(route('login.ajukan-ulang'))->assertSessionHas('error');
+    }
+
+    public function test_contact_profile_and_own_job_status_navigation(): void
+    {
+        $worker = PencariKerja::factory()->create(['latitude' => -7.25, 'longitude' => 112.75]);
+        $employer = PemberiKerja::factory()->create();
+        $available = Pekerjaan::factory()->for($employer, 'pemberiKerja')->create([
+            'nama_pekerjaan' => 'Lowongan Aktif Uji',
+            'status_pekerjaan' => 'tersedia',
+        ]);
+        $completed = Pekerjaan::factory()->for($employer, 'pemberiKerja')->create([
+            'nama_pekerjaan' => 'Lowongan Selesai Uji',
+            'status_pekerjaan' => 'selesai',
+        ]);
+        Lamaran::factory()->for($worker, 'pencariKerja')->for($available, 'pekerjaan')
+            ->create(['status_lamaran' => 'menunggu']);
+        Lamaran::factory()->for($worker, 'pencariKerja')->for($completed, 'pekerjaan')
+            ->create(['status_lamaran' => 'selesai']);
+
+        $this->loginAs('pencari_kerja', $worker);
+        $this->get(route('contact'))->assertOk()->assertSee('Kembali ke akun')->assertSee(route('pencari.dashboard'));
+        $this->get(route('pencari.lamaran-saya', ['status' => 'selesai']))
+            ->assertOk()->assertSee($completed->nama_pekerjaan)->assertDontSee($available->nama_pekerjaan);
+        $this->put(route('pencari.profil.update'), $this->accountData([
+            'email' => $worker->email, 'latitude' => -7.25, 'longitude' => 112.75,
+            'foto_profil' => UploadedFile::fake()->image('avatar.png'),
+        ]))->assertSessionHasNoErrors();
+        $this->get(route('pencari.profil'))->assertOk()->assertSee(route('pencari.profil.foto'));
+        $this->get(route('pencari.profil.foto'))->assertOk();
+
+        $this->loginAs('pemberi_kerja', $employer);
+        $this->get(route('contact'))->assertOk()->assertSee(route('pemberi.dashboard'));
+        $this->get(route('pemberi.pekerjaan.index', ['status' => 'ada_pelamar']))
+            ->assertOk()->assertSee($available->nama_pekerjaan)->assertDontSee($completed->nama_pekerjaan);
+        $this->get(route('pemberi.pekerjaan.show', $completed))
+            ->assertOk()->assertDontSee('Selesaikan Pembayaran')->assertSee('Lihat Bukti Pembayaran');
     }
 
     public function test_demo_seeder_creates_skills_and_preserves_existing_progress(): void

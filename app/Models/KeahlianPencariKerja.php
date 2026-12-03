@@ -16,6 +16,7 @@ class KeahlianPencariKerja extends Model
     public $timestamps = false;
 
     protected $fillable = [
+        'alasan_penolakan',
         'id_pencari',
         'judul_keahlian',
         'deskripsi_keahlian',

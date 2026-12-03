@@ -25,6 +25,17 @@
         <p class="auth-sub">Silakan masuk untuk melanjutkan.</p>
 
         {{-- Pesan berhasil --}}
+        @if($akunDitolak)
+            <div class="alert alert-danger" role="status">
+                <strong>Verifikasi akun ditolak</strong>
+                <p>{{ $akunDitolak->alasan_penolakan ?: 'Belum ada catatan dari admin.' }}</p>
+            </div>
+            <form method="POST" action="{{ route('login.ajukan-ulang') }}" style="margin-bottom: 1rem;">
+                @csrf
+                <button class="btn btn-accent btn-block" type="submit">Ajukan ulang</button>
+            </form>
+        @endif
+
         @if(session('success'))
             <div class="alert alert-success">{{ session('success') }}</div>
         @endif

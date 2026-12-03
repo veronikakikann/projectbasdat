@@ -348,7 +348,7 @@
 
             @forelse($lamaran as $l)
 
-                <tr>
+                <tr id="lamaran-{{ $l->getKey() }}">
 
                     {{-- PROFIL PELAMAR --}}
                     <td>
@@ -462,6 +462,9 @@
 
                                     <span class="skill-tag">
                                         {{ $k->nama_keahlian }}
+                                        @if($k->file_surat_rekomendasi)
+                                            <a href="{{ route('dokumen.keahlian', $k->id_keahlian_pencari) }}" target="_blank" rel="noopener">Lihat surat</a>
+                                        @endif
                                     </span>
 
                                 @endforeach

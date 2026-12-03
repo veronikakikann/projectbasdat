@@ -66,7 +66,8 @@ class BuktiController extends Controller
                 ]);
                 $lamaran->update(['status_lamaran' => 'selesai']);
                 Notifikasi::kirim($lamaran->id_pencari, 'pencari_kerja',
-                    'Pembayaran untuk "'.$current->nama_pekerjaan.'" telah dikonfirmasi. Kamu sekarang bisa memberi rating.');
+                    'Pembayaran untuk "'.$current->nama_pekerjaan.'" telah dikonfirmasi. Kamu sekarang bisa memberi rating.',
+                    route('pekerjaan.show', $current, false));
 
                 if (! $current->lamaran()->where('status_lamaran', 'diterima')->exists()) {
                     $current->update(['status_pekerjaan' => 'selesai']);

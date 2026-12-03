@@ -75,7 +75,9 @@
 <div class="notif-card">
     @forelse($notifikasi as $n)
 
-        <div class="notif-item {{ !$n->status_baca ? 'notif-unread' : '' }}">
+        <{{ $n->tautan ? 'a' : 'div' }}
+            @if($n->tautan) href="{{ $n->tautan }}" @endif
+            class="notif-item {{ in_array($n->id_notifikasi, $baru, true) ? 'notif-unread' : '' }}">
 
             <div class="notif-icon">
                 <svg
@@ -108,7 +110,7 @@
 
             </div>
 
-        </div>
+        </{{ $n->tautan ? 'a' : 'div' }}>
 
     @empty
 

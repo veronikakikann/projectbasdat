@@ -200,10 +200,17 @@
 <form
     action="{{ route('pencari.profil.update') }}"
     method="POST"
+    enctype="multipart/form-data"
 >
 
     @csrf
     @method('PUT')
+
+    <div class="form-group">
+        <label class="form-label" for="foto_profil">Foto profil (JPG atau PNG, maksimal 2 MB)</label>
+        <input class="form-control" type="file" id="foto_profil" name="foto_profil" accept=".jpg,.jpeg,.png">
+        @error('foto_profil') <p class="revision-note">{{ $message }}</p> @enderror
+    </div>
 
 
     <!-- DATA UTAMA -->

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\BuktiPenyelesaian;
 use App\Models\KeahlianPencariKerja;
+use App\Models\Lamaran;
 use App\Models\PemberiKerja;
 use App\Models\PencariKerja;
 use App\Support\PrivateDocuments;
@@ -50,8 +51,14 @@ class DocumentController extends Controller
     public function keahlian(
         KeahlianPencariKerja $pengajuan
     ): StreamedResponse {
+        $pemberiPelamar = session('role') === 'pemberi_kerja'
+            && $pengajuan->status_verifikasi_keahlian === 'terverifikasi'
+            && Lamaran::where('id_pencari', $pengajuan->id_pencari)
+                ->whereHas('pekerjaan', fn ($job) => $job->where('id_pemberi', session('user_id')))
+                ->exists();
+
         abort_unless(
-            session('role') === 'admin'
+            $pemberiPelamar || session('role') === 'admin'
             || (
                 session('role') === 'pencari_kerja'
                 && (int) $pengajuan->id_pencari === (int) session('user_id')
@@ -60,6 +67,10 @@ class DocumentController extends Controller
         );
 
         $path = $pengajuan->file_surat_rekomendasi;
+
+        if ($path && Storage::disk('local')->exists($path)) {
+            return PrivateDocuments::response($path);
+        }
 
         abort_unless(
             $path && Storage::disk('public')->exists($path),

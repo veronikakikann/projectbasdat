@@ -102,7 +102,8 @@ class Pekerjaan extends Model
                 $this->nama_pekerjaan.
                 '" ditolak karena '.
                 $alasan.
-                '.'
+                '.',
+                route('pekerjaan.show', $this, false)
             );
         }
 

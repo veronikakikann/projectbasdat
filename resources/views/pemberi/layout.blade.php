@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'Dashboard') - Teman Kerja</title>
+    <link rel="stylesheet" href="{{ asset('css/bursa-actions.css') }}">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
     
     <style>
@@ -236,7 +237,7 @@
         <div class="support-card">
             <h4>Pusat Bantuan</h4>
             <p>Hubungi kami jika ada kendala.</p>
-            <a href="/contact" class="support-btn">Chat Admin</a>
+            <a href="{{ route('contact') }}" class="support-btn">Chat Admin</a>
         </div>
     </aside>
 

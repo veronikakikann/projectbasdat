@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Pencari;
 
 use App\Http\Controllers\Controller;
 use App\Models\KeahlianPencariKerja;
+use App\Support\PrivateDocuments;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -52,28 +53,24 @@ class KeahlianController extends Controller
             $this->rules(true)
         );
 
-        $path = Storage::disk('public')->putFile(
-            'surat_rekomendasi',
-            $request->file('file_surat_rekomendasi')
+        $path = PrivateDocuments::store(
+            $request->file('file_surat_rekomendasi'),
+            'surat_rekomendasi'
         );
 
         try {
             KeahlianPencariKerja::create([
                 'id_pencari' => session('user_id'),
                 'id_keahlian' => null,
-                'judul_keahlian' =>
-                    $data['judul_keahlian'],
-                'deskripsi_keahlian' =>
-                    $data['deskripsi_keahlian'],
-                'file_surat_rekomendasi' =>
-                    $path,
-                'status_verifikasi_keahlian' =>
-                    'menunggu',
+                'judul_keahlian' => $data['judul_keahlian'],
+                'deskripsi_keahlian' => $data['deskripsi_keahlian'],
+                'file_surat_rekomendasi' => $path,
+                'status_verifikasi_keahlian' => 'menunggu',
                 'tanggal_upload' => now(),
             ]);
         } catch (Throwable $exception) {
             if ($path) {
-                Storage::disk('public')->delete($path);
+                $this->hapusBerkas($path);
             }
 
             throw $exception;
@@ -137,16 +134,15 @@ class KeahlianController extends Controller
                     $this->bolehMengubah($row);
 
                     $updates = [
-                        'judul_keahlian' =>
-                            $data['judul_keahlian'],
+                        'judul_keahlian' => $data['judul_keahlian'],
 
-                        'deskripsi_keahlian' =>
-                            $data['deskripsi_keahlian'],
+                        'deskripsi_keahlian' => $data['deskripsi_keahlian'],
 
-                        'status_verifikasi_keahlian' =>
-                            'menunggu',
+                        'status_verifikasi_keahlian' => 'menunggu',
 
                         'id_keahlian' => null,
+
+                        'alasan_penolakan' => null,
 
                         'tanggal_upload' => now(),
                     ];
@@ -159,11 +155,9 @@ class KeahlianController extends Controller
                         $oldPath =
                             $row->file_surat_rekomendasi;
 
-                        $newPath = Storage::disk('public')->putFile(
-                            'surat_rekomendasi',
-                            $request->file(
-                                'file_surat_rekomendasi'
-                            )
+                        $newPath = PrivateDocuments::store(
+                            $request->file('file_surat_rekomendasi'),
+                            'surat_rekomendasi'
                         );
 
                         $updates[
@@ -176,14 +170,14 @@ class KeahlianController extends Controller
             );
         } catch (Throwable $exception) {
             if ($newPath) {
-                Storage::disk('public')->delete($newPath);
+                Storage::disk('local')->delete($newPath);
             }
 
             throw $exception;
         }
 
         if ($oldPath) {
-            Storage::disk('public')->delete($oldPath);
+            $this->hapusBerkas($oldPath);
         }
 
         return redirect()
@@ -221,7 +215,7 @@ class KeahlianController extends Controller
         );
 
         if ($path) {
-            Storage::disk('public')->delete($path);
+            $this->hapusBerkas($path);
         }
 
         return redirect()
@@ -264,19 +258,26 @@ class KeahlianController extends Controller
         );
     }
 
+    private function hapusBerkas(string $path): void
+    {
+        if (KeahlianPencariKerja::where('file_surat_rekomendasi', $path)->exists()) {
+            return;
+        }
+
+        Storage::disk('local')->delete($path);
+        Storage::disk('public')->delete($path);
+    }
+
     private function rules(
         bool $creating
     ): array {
         return [
-            'judul_keahlian' =>
-                'required|string|max:255',
+            'judul_keahlian' => 'required|string|max:255',
 
-            'deskripsi_keahlian' =>
-                'required|string|max:2000',
+            'deskripsi_keahlian' => 'required|string|max:2000',
 
-            'file_surat_rekomendasi' =>
-                ($creating ? 'required' : 'nullable')
-                . '|file|mimes:jpg,jpeg,png,pdf|max:2048',
+            'file_surat_rekomendasi' => ($creating ? 'required' : 'nullable')
+                .'|file|mimes:jpg,jpeg,png,pdf|max:2048',
         ];
     }
 }

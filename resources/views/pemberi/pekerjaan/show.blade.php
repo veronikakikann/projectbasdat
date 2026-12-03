@@ -183,7 +183,7 @@
 
 
         {{-- Tombol pembayaran muncul setelah pekerjaan dimulai --}}
-        @if(in_array($pekerjaan->status_pekerjaan, ['sedang_dikerjakan', 'selesai']))
+        @if($pekerjaan->status_pekerjaan === 'sedang_dikerjakan')
             <a
                 href="{{ route('pemberi.bukti.create', $pekerjaan->id_pekerjaan) }}"
                 class="btn-outline btn-success"
@@ -201,6 +201,10 @@
                 </svg>
 
                 Selesaikan Pembayaran
+            </a>
+        @elseif($pekerjaan->status_pekerjaan === 'selesai')
+            <a href="{{ route('pemberi.bukti.create', $pekerjaan) }}" class="btn-outline">
+                Lihat Bukti Pembayaran
             </a>
         @endif
 

@@ -7,6 +7,7 @@
     <title>
         @yield('title', 'Dashboard') - TemanKerja
     </title>
+    <link rel="stylesheet" href="{{ asset('css/bursa-actions.css') }}">
 
     <link
         href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Inter:wght@400;500;600&display=swap"
@@ -417,7 +418,7 @@
                 </a>
             </li>
 
-            <!-- Lamaran Saya -->
+            <!-- Pekerjaan Saya -->
             <li class="nav-item">
                 <a
                     href="{{ route('pencari.lamaran-saya') }}"
@@ -461,7 +462,7 @@
                         ></line>
                     </svg>
 
-                    Lamaran Saya
+                    Pekerjaan Saya
                 </a>
             </li>
 
@@ -502,7 +503,7 @@
             </p>
 
             <a
-                href="/contact"
+                href="{{ route('contact') }}"
                 class="btn-help"
             >
                 Chat Admin

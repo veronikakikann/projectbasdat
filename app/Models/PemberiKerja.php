@@ -16,6 +16,7 @@ class PemberiKerja extends Model
     public $timestamps = false;
 
     protected $fillable = [
+        'alasan_penolakan',
         'nik',
         'file_ktp',
         'nama',

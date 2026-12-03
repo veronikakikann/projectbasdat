@@ -1,6 +1,6 @@
 @extends('pencari.layout')
 
-@section('title', 'Lamaran Saya')
+@section('title', 'Pekerjaan Saya')
 
 @section('content')
 
@@ -310,11 +310,11 @@
 <div class="page-header">
 
 <h1 class="page-title">
-    Lamaran Saya
+    Pekerjaan Saya
 </h1>
 
 <p class="page-desc">
-    Lihat seluruh lamaran pekerjaan yang pernah kamu kirim.
+    Pantau lamaran yang kamu kirim dan pekerjaan yang sudah kamu terima.
 </p>
 
 </div>
@@ -326,6 +326,13 @@
 @if(session('error')) <div class="alert alert-error">
 ⚠️ {{ session('error') }} </div>
 @endif
+
+<nav class="revision-tabs" aria-label="Status pekerjaan">
+    @foreach(['' => 'Semua'] + $tabs as $key => $label)
+        <a href="{{ route('pencari.lamaran-saya', $key === '' ? [] : ['status' => $key]) }}"
+            @if(($status ?? '') === $key) aria-current="page" @endif>{{ $label }}</a>
+    @endforeach
+</nav>
 
 @if($lamaran->isNotEmpty())
 

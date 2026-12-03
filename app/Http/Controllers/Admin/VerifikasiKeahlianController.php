@@ -55,6 +55,7 @@ class VerifikasiKeahlianController extends Controller
         $request->validate([
             'status_verifikasi_keahlian' => 'required|in:'.implode(',', self::STATUS),
             'id_keahlian' => 'nullable|exists:keahlian,id_keahlian',
+            'alasan_penolakan' => 'required_if:status_verifikasi_keahlian,ditolak|nullable|string|max:1000',
             'kategori_baru' => 'nullable|string|max:100',
             'kembali_ke' => 'nullable|in:'.implode(',', [...self::STATUS, 'semua']),
         ]);
@@ -84,15 +85,20 @@ class VerifikasiKeahlianController extends Controller
         $pengajuan->update([
             'id_keahlian' => $idKeahlian,
             'status_verifikasi_keahlian' => $status,
+            'alasan_penolakan' => $status === 'ditolak' ? $request->input('alasan_penolakan') : null,
         ]);
 
         $judul = $pengajuan->judul_keahlian ?: 'keahlianmu';
 
+        $tautan = route('keahlian_pencari_kerja.index', [
+            'status' => $status,
+        ], false).'#keahlian-'.$pengajuan->getKey();
+
         if ($status === 'terverifikasi') {
-            Notifikasi::kirim((int) $pengajuan->id_pencari, 'pencari_kerja', "Keahlian \"{$judul}\" sudah diverifikasi admin.");
+            Notifikasi::kirim((int) $pengajuan->id_pencari, 'pencari_kerja', "Keahlian \"{$judul}\" sudah diverifikasi admin.", $tautan);
             $pesan = 'Keahlian berhasil diverifikasi.';
         } elseif ($status === 'ditolak') {
-            Notifikasi::kirim((int) $pengajuan->id_pencari, 'pencari_kerja', "Keahlian \"{$judul}\" ditolak admin. Periksa kembali surat rekomendasi kamu.");
+            Notifikasi::kirim((int) $pengajuan->id_pencari, 'pencari_kerja', "Keahlian \"{$judul}\" ditolak admin. Alasan: {$pengajuan->alasan_penolakan}", $tautan);
             $pesan = 'Keahlian ditolak.';
         } else {
             $pesan = 'Status keahlian dikembalikan ke menunggu.';

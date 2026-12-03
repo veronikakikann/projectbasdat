@@ -14,6 +14,9 @@
         Perbaiki data pengajuanmu. Setelah diedit, pengajuan akan kembali berstatus menunggu verifikasi.
     </p>
 
+    @if($row->status_verifikasi_keahlian === 'ditolak')
+        <p class="revision-note"><strong>Alasan penolakan</strong><br>{{ $row->alasan_penolakan ?: 'Belum ada catatan dari admin.' }}</p>
+    @endif
     <form
         action="{{ route('keahlian_pencari_kerja.update', $row->id_keahlian_pencari) }}"
         method="POST"

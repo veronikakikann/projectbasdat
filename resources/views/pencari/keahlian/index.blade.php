@@ -310,11 +310,15 @@
                     : 'Belum ditentukan';
             @endphp
 
-            <div class="skill-card">
+            <div class="skill-card" id="keahlian-{{ $item->getKey() }}">
 
                 <div class="skill-card-top">
 
                     <div>
+                        @if($item->status_verifikasi_keahlian === 'ditolak')
+                            <p><strong>Alasan penolakan</strong><br>{{ $item->alasan_penolakan ?: 'Belum ada catatan dari admin.' }}</p>
+                            <p>Ubah pengajuan ini untuk mengirimnya kembali.</p>
+                        @endif
                         <h2 class="skill-card-title">
                             {{ $item->judul_keahlian }}
                         </h2>

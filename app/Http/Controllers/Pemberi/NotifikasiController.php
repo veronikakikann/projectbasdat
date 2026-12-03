@@ -18,7 +18,7 @@ class NotifikasiController extends Controller
         // Simpan dulu mana yang baru supaya masih bisa di-highlight di view
         $baru = $notifikasi->where('status_baca', false)->pluck('id_notifikasi')->all();
 
-        (clone $query)->where('status_baca', false)->update(['status_baca' => true]);
+        (clone $query)->whereIn('id_notifikasi', $baru)->update(['status_baca' => true]);
 
         return view('pemberi.notifikasi.index', compact('notifikasi', 'baru'));
     }

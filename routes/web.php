@@ -38,7 +38,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'landing.home');
 Route::view('/about', 'landing.about');
-Route::view('/contact', 'landing.contact');
+Route::view('/contact', 'landing.contact')->name('contact');
 
 Route::get('/login', [LoginController::class, 'showLogin'])
     ->name('login');
@@ -46,6 +46,10 @@ Route::get('/login', [LoginController::class, 'showLogin'])
 Route::post('/login', [LoginController::class, 'login'])
     ->middleware('throttle:10,1')
     ->name('login.process');
+
+Route::post('/login/ajukan-ulang', [LoginController::class, 'ajukanUlang'])
+    ->middleware('throttle:10,1')
+    ->name('login.ajukan-ulang');
 
 Route::post('/logout', [LoginController::class, 'logout'])
     ->name('logout');
@@ -299,6 +303,9 @@ Route::middleware('role:pencari_kerja')
             '/pencari/profil',
             [PencariProfilController::class, 'update']
         )->name('pencari.profil.update');
+
+        Route::get('/pencari/profil/foto', [PencariProfilController::class, 'foto'])
+            ->name('pencari.profil.foto');
 
 
         /*

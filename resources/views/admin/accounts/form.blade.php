@@ -33,6 +33,10 @@
                     @endforeach
                 </select>
             </div>
+            <div class="field">
+                <label for="alasan_penolakan">Alasan penolakan (wajib jika ditolak)</label>
+                <textarea id="alasan_penolakan" name="alasan_penolakan" maxlength="1000" rows="3">{{ old('alasan_penolakan', $account->alasan_penolakan ?? '') }}</textarea>
+            </div>
             <div class="field"><label for="status_akun">Status Akun</label>
                 <select id="status_akun" name="status_akun" required>
                     @foreach(['aktif', 'nonaktif'] as $status)

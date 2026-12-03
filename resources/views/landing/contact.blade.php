@@ -42,6 +42,17 @@
 @section('content')
 <section class="page-head">
     <div class="container">
+        @php
+            $dashboard = session('login') ? match (session('role')) {
+                'pemberi_kerja' => 'pemberi.dashboard',
+                'pencari_kerja' => 'pencari.dashboard',
+                'admin' => 'admin.dashboard',
+                default => null,
+            } : null;
+        @endphp
+        @if($dashboard)
+            <p style="margin-bottom: 1rem;"><a href="{{ route($dashboard) }}">← Kembali ke akun</a></p>
+        @endif
         <p class="eyebrow">Kontak Kami</p>
         <h1>Butuh bantuan? Kami siap membantu.</h1>
         <p>Punya pertanyaan, menemukan kendala, atau ingin menyampaikan masukan? Hubungi Teman Kerja melalui salah satu kanal berikut.</p>

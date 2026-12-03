@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Pencari;
 
 use App\Http\Controllers\Controller;
 use App\Models\PencariKerja;
+use App\Support\ProfileUpdate;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ProfilController extends Controller
 {
@@ -30,7 +32,7 @@ class ProfilController extends Controller
         );
     }
 
-    public function update(Request $request)
+    public function update(Request $request): RedirectResponse
     {
         $pencari = $this->user();
 
@@ -93,6 +95,8 @@ class ProfilController extends Controller
                     'between:-180,180',
                 ],
 
+                'foto_profil' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
+
                 'password' => [
                     'nullable',
                     'string',
@@ -103,65 +107,30 @@ class ProfilController extends Controller
                 ],
             ],
             [
-                'latitude.required' =>
-                    'Pilih titik lokasi pada peta.',
+                'latitude.required' => 'Pilih titik lokasi pada peta.',
 
-                'latitude.numeric' =>
-                    'Koordinat latitude tidak valid.',
+                'latitude.numeric' => 'Koordinat latitude tidak valid.',
 
-                'latitude.between' =>
-                    'Koordinat latitude tidak valid.',
+                'latitude.between' => 'Koordinat latitude tidak valid.',
 
-                'longitude.required' =>
-                    'Pilih titik lokasi pada peta.',
+                'longitude.required' => 'Pilih titik lokasi pada peta.',
 
-                'longitude.numeric' =>
-                    'Koordinat longitude tidak valid.',
+                'longitude.numeric' => 'Koordinat longitude tidak valid.',
 
-                'longitude.between' =>
-                    'Koordinat longitude tidak valid.',
+                'longitude.between' => 'Koordinat longitude tidak valid.',
 
-                'password.min' =>
-                    'Password minimal 8 karakter.',
+                'password.min' => 'Password minimal 8 karakter.',
 
-                'password.regex' =>
-                    'Password harus mengandung huruf dan angka.',
+                'password.regex' => 'Password harus mengandung huruf dan angka.',
 
-                'password.confirmed' =>
-                    'Konfirmasi password tidak sama.',
+                'password.confirmed' => 'Konfirmasi password tidak sama.',
             ]
         );
 
-        $pencari->nama =
-            $data['nama'];
-
-        $pencari->alamat =
-            $data['alamat'];
-
-        $pencari->no_telpon =
-            $data['no_telpon'];
-
-        $pencari->email =
-            $data['email'];
-
-        $pencari->latitude =
-            $data['latitude'];
-
-        $pencari->longitude =
-            $data['longitude'];
-
-        if (! empty($data['password'])) {
-            $pencari->password =
-                Hash::make(
-                    $data['password']
-                );
-        }
-
-        $pencari->save();
+        ProfileUpdate::save($pencari, $request, $data);
 
         session([
-            'user_name' =>
-                $pencari->nama,
+            'user_name' => $pencari->nama,
         ]);
 
         return redirect()
@@ -170,6 +139,11 @@ class ProfilController extends Controller
                 'success',
                 'Profil berhasil diperbarui.'
             );
+    }
+
+    public function foto(): StreamedResponse
+    {
+        return ProfileUpdate::photo($this->user()->foto_profil);
     }
 
     private function user(): PencariKerja

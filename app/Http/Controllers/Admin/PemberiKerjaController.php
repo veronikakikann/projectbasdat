@@ -43,6 +43,7 @@ class PemberiKerjaController extends Controller
     {
         $data = $request->validate($this->rules());
         $data['password'] = Hash::make($data['password']);
+        $data['alasan_penolakan'] = $data['status_verifikasi'] === 'ditolak' ? $data['alasan_penolakan'] : null;
         $data['id_admin'] = $data['status_verifikasi'] === 'menunggu' ? null : session('user_id');
         PemberiKerja::create($data);
 
@@ -64,6 +65,7 @@ class PemberiKerjaController extends Controller
         } else {
             unset($data['password']);
         }
+        $data['alasan_penolakan'] = $data['status_verifikasi'] === 'ditolak' ? $data['alasan_penolakan'] : null;
         $data['id_admin'] = $data['status_verifikasi'] === 'menunggu' ? null : session('user_id');
         $pemberi_kerja->update($data);
         $this->kirimNotifikasiVerifikasi($pemberi_kerja, $statusLama, $data['status_verifikasi']);
@@ -104,12 +106,12 @@ class PemberiKerjaController extends Controller
 
         $pesan = match ($statusBaru) {
             'terverifikasi' => 'Akun kamu sudah diverifikasi oleh admin. Selamat bergabung di Teman Kerja!',
-            'ditolak' => 'Verifikasi akun kamu ditolak oleh admin. Pastikan data dan foto KTP kamu jelas dan sesuai.',
+            'ditolak' => 'Verifikasi akun kamu ditolak oleh admin. Alasan: '.$account->alasan_penolakan,
             default => null,
         };
 
         if ($pesan) {
-            Notifikasi::kirim((int) $account->getKey(), 'pemberi_kerja', $pesan);
+            Notifikasi::kirim((int) $account->getKey(), 'pemberi_kerja', $pesan, route('pemberi.profil.show', [], false));
         }
     }
 
@@ -127,6 +129,7 @@ class PemberiKerjaController extends Controller
             ],
             'password' => ($account ? 'nullable' : 'required').'|string|min:6|confirmed',
             'status_verifikasi' => 'required|in:menunggu,terverifikasi,ditolak',
+            'alasan_penolakan' => 'required_if:status_verifikasi,ditolak|nullable|string|max:1000',
             'status_akun' => 'required|in:aktif,nonaktif',
             'tanggal_daftar' => 'required|date',
 

@@ -245,7 +245,11 @@
             <div class="profile-header">
 
                 <div class="avatar-large">
-                    {{ strtoupper(substr($pencari->nama ?? 'P', 0, 1)) }}
+                    @if($pencari->foto_profil)
+                        <img class="profile-picture" src="{{ route('pencari.profil.foto') }}" alt="Foto profil {{ $pencari->nama }}">
+                    @else
+                        {{ mb_strtoupper(mb_substr($pencari->nama, 0, 1)) }}
+                    @endif
                 </div>
 
                 <div>

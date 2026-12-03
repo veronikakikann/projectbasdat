@@ -30,10 +30,10 @@ class LamaranController extends Controller
         $lamaran = $query->get();
 
         return view('pemberi.lamaran.index', [
-            'lamaran'   => $lamaran,
+            'lamaran' => $lamaran,
             'pekerjaan' => null,
-            'diterima'  => null,
-            'status'    => $status,
+            'diterima' => null,
+            'status' => $status,
         ] + $this->infoPelamar($lamaran));
     }
 
@@ -50,10 +50,10 @@ class LamaranController extends Controller
             ->get();
 
         return view('pemberi.lamaran.index', [
-            'lamaran'   => $lamaran,
+            'lamaran' => $lamaran,
             'pekerjaan' => $pekerjaan,
-            'diterima'  => $pekerjaan->jumlahDiterima(),
-            'status'    => null,
+            'diterima' => $pekerjaan->jumlahDiterima(),
+            'status' => null,
         ] + $this->infoPelamar($lamaran));
     }
 
@@ -78,12 +78,12 @@ class LamaranController extends Controller
                 return 'Lowongan sudah tidak menerima pekerja (penuh/ditutup/sedang berjalan).';
             }
 
-            $judul = '"' . $p->nama_pekerjaan . '"';
+            $judul = '"'.$p->nama_pekerjaan.'"';
 
             if ($request->status_lamaran === 'ditolak') {
                 $l->update(['status_lamaran' => 'ditolak']);
 
-                Notifikasi::kirim($l->id_pencari, 'pencari_kerja', 'Lamaranmu untuk ' . $judul . ' ditolak.');
+                Notifikasi::kirim($l->id_pencari, 'pencari_kerja', 'Lamaranmu untuk '.$judul.' ditolak.', route('pekerjaan.show', $p, false));
 
                 return null;
             }
@@ -95,7 +95,7 @@ class LamaranController extends Controller
 
             $l->update(['status_lamaran' => 'diterima']);
 
-            Notifikasi::kirim($l->id_pencari, 'pencari_kerja', 'Lamaranmu untuk ' . $judul . ' diterima!');
+            Notifikasi::kirim($l->id_pencari, 'pencari_kerja', 'Lamaranmu untuk '.$judul.' diterima!', route('pekerjaan.show', $p, false));
 
             // Kuota terpenuhi -> lowongan PENUH, sisa pelamar otomatis ditolak
             if ($p->jumlahDiterima() >= $p->jumlah_pekerja) {
@@ -105,7 +105,8 @@ class LamaranController extends Controller
                 Notifikasi::kirim(
                     $p->id_pemberi,
                     'pemberi_kerja',
-                    'Lowongan ' . $judul . ' sudah penuh (' . $p->jumlah_pekerja . ' pekerja). Kamu bisa memulai pekerjaan.'
+                    'Lowongan '.$judul.' sudah penuh ('.$p->jumlah_pekerja.' pekerja). Kamu bisa memulai pekerjaan.',
+                    route('pemberi.pekerjaan.show', $p, false)
                 );
             }
 
@@ -116,7 +117,7 @@ class LamaranController extends Controller
             return back()->with('error', $error);
         }
 
-        return back()->with('success', 'Lamaran ' . $request->status_lamaran . '.');
+        return back()->with('success', 'Lamaran '.$request->status_lamaran.'.');
     }
 
     // Keahlian terverifikasi + rata-rata rating tiap pelamar (2 query saja, tanpa N+1)
@@ -135,7 +136,7 @@ class LamaranController extends Controller
             ->join('keahlian as k', 'k.id_keahlian', '=', 'kp.id_keahlian')
             ->whereIn('kp.id_pencari', $ids)
             ->where('kp.status_verifikasi_keahlian', 'terverifikasi')
-            ->select('kp.id_pencari', 'k.nama_keahlian')
+            ->select('kp.id_pencari', 'kp.id_keahlian_pencari', 'kp.file_surat_rekomendasi', 'k.nama_keahlian')
             ->get()
             ->groupBy('id_pencari');
 

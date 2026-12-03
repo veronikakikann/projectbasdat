@@ -29,9 +29,9 @@ class NotifikasiController extends Controller
             ->all();
 
         $query
-            ->where('status_baca', false)
+            ->whereIn('id_notifikasi', $baru)
             ->update([
-                'status_baca' => true
+                'status_baca' => true,
             ]);
 
         return view(

@@ -5,12 +5,11 @@ namespace App\Http\Controllers\Pemberi;
 use App\Http\Controllers\Controller;
 use App\Models\PemberiKerja;
 use App\Models\Rating;
+use App\Support\ProfileUpdate;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
-use Throwable;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ProfilController extends Controller
 {
@@ -35,7 +34,7 @@ class ProfilController extends Controller
 
     // User hanya mengubah akunnya sendiri (id diambil dari session, bukan dari URL/form).
     // NIK dan status verifikasi tidak bisa diubah dari sini.
-    public function update(Request $request)
+    public function update(Request $request): RedirectResponse
     {
         $user = $this->user();
 
@@ -51,43 +50,16 @@ class ProfilController extends Controller
             ],
             'foto_profil' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
             'password' => [
-                'nullable', 
-                'string', 
+                'nullable',
+                'string',
                 'min:8',             // Minimal 8 karakter
                 'regex:/[a-zA-Z]/',  // Harus mengandung huruf
                 'regex:/[0-9]/',     // Harus mengandung angka
-                'confirmed'          // Harus cocok dengan kolom konfirmasi
+                'confirmed',          // Harus cocok dengan kolom konfirmasi
             ],
         ]);
 
-        $newPhoto = null;
-        $oldPhoto = null;
-        if (! empty($data['password'])) {
-            $data['password'] = Hash::make($data['password']);
-        } else {
-            unset($data['password']);
-        }
-        unset($data['foto_profil']);
-        try {
-            DB::transaction(function () use ($user, $request, $data, &$newPhoto, &$oldPhoto): void {
-                $current = PemberiKerja::lockForUpdate()->findOrFail($user->id_pemberi);
-                if ($request->hasFile('foto_profil')) {
-                    $oldPhoto = $current->foto_profil;
-                    $newPhoto = $request->file('foto_profil')->store('foto_profil', 'local');
-                    $data['foto_profil'] = $newPhoto;
-                }
-                $current->update($data);
-            });
-        } catch (Throwable $exception) {
-            if ($newPhoto) {
-                Storage::disk('local')->delete($newPhoto);
-            }
-            throw $exception;
-        }
-        if ($oldPhoto) {
-            Storage::disk('local')->delete($oldPhoto);
-        }
-        $user->refresh();
+        ProfileUpdate::save($user, $request, $data);
 
         session(['user_name' => $user->nama]);
 
@@ -95,13 +67,9 @@ class ProfilController extends Controller
     }
 
     // Foto profil disimpan privat, jadi disajikan lewat controller
-    public function foto()
+    public function foto(): StreamedResponse
     {
-        $user = $this->user();
-
-        abort_unless($user->foto_profil && Storage::disk('local')->exists($user->foto_profil), 404);
-
-        return Storage::disk('local')->response($user->foto_profil);
+        return ProfileUpdate::photo($this->user()->foto_profil);
     }
 
     private function user(): PemberiKerja

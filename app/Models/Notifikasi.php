@@ -16,6 +16,7 @@ class Notifikasi extends Model
         'id_user',
         'tipe_user',
         'isi_pesan',
+        'tautan',
         'status_baca',
         'tanggal',
     ];
@@ -41,12 +42,14 @@ class Notifikasi extends Model
     public static function kirim(
         int $idUser,
         string $tipeUser,
-        string $pesan
+        string $pesan,
+        ?string $tautan = null,
     ): self {
         return static::create([
             'id_user' => $idUser,
             'tipe_user' => $tipeUser,
             'isi_pesan' => $pesan,
+            'tautan' => $tautan,
             'status_baca' => false,
             'tanggal' => now(),
         ]);

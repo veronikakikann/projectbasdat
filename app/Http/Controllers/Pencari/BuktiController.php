@@ -96,8 +96,7 @@ class BuktiController extends Controller
                     || $pekerjaan->status_pekerjaan !== 'sedang_dikerjakan'
                 ) {
                     throw ValidationException::withMessages([
-                        'foto_bukti_kerja' =>
-                            'Bukti hanya dapat dikirim saat pekerjaan sedang dikerjakan.',
+                        'foto_bukti_kerja' => 'Bukti hanya dapat dikirim saat pekerjaan sedang dikerjakan.',
                     ]);
                 }
 
@@ -110,8 +109,7 @@ class BuktiController extends Controller
 
                 if ($bukti?->foto_bukti_bayar) {
                     throw ValidationException::withMessages([
-                        'foto_bukti_kerja' =>
-                            'Bukti yang sudah dibayar tidak dapat diubah.',
+                        'foto_bukti_kerja' => 'Bukti yang sudah dibayar tidak dapat diubah.',
                     ]);
                 }
 
@@ -136,9 +134,10 @@ class BuktiController extends Controller
                 Notifikasi::kirim(
                     $pekerjaan->id_pemberi,
                     'pemberi_kerja',
-                    'Bukti pengerjaan untuk "' .
-                    $pekerjaan->nama_pekerjaan .
-                    '" telah dikirim. Silakan periksa dan lakukan pembayaran.'
+                    'Bukti pengerjaan untuk "'.
+                    $pekerjaan->nama_pekerjaan.
+                    '" telah dikirim. Silakan periksa dan lakukan pembayaran.',
+                    route('pemberi.bukti.create', $pekerjaan, false)
                 );
             });
         } catch (Throwable $exception) {

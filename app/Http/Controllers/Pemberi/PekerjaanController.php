@@ -31,7 +31,9 @@ class PekerjaanController extends Controller
             ->where('id_pemberi', session('user_id'))
             ->orderByDesc('tanggal_posting');
 
-        if (
+        if ($status === 'ada_pelamar') {
+            $query->whereHas('lamaran')->whereNotIn('status_pekerjaan', ['selesai', 'ditutup']);
+        } elseif (
             is_string($status)
             && isset(Pekerjaan::LABEL_STATUS[$status])
         ) {
@@ -135,14 +137,11 @@ class PekerjaanController extends Controller
                 $pekerjaan = Pekerjaan::create([
                     ...$data,
 
-                    'id_pemberi' =>
-                        session('user_id'),
+                    'id_pemberi' => session('user_id'),
 
-                    'status_pekerjaan' =>
-                        'tersedia',
+                    'status_pekerjaan' => 'tersedia',
 
-                    'tanggal_posting' =>
-                        now(),
+                    'tanggal_posting' => now(),
                 ]);
 
                 /*
@@ -167,8 +166,9 @@ class PekerjaanController extends Controller
                         $idPencari,
                         'pencari_kerja',
                         'Ada lowongan baru yang sesuai dengan keahlian kamu: "'
-                        . $pekerjaan->nama_pekerjaan
-                        . '". Yuk cek lowongan tersebut di Cari Lowongan.'
+                        .$pekerjaan->nama_pekerjaan
+                        .'".',
+                        route('pekerjaan.show', $pekerjaan, false)
                     );
                 }
 
@@ -214,8 +214,7 @@ class PekerjaanController extends Controller
             [
                 'pekerjaan' => $pekerjaan,
                 'keahlian' => $keahlian,
-                'sudahDiterima' =>
-                    $pekerjaan->jumlahDiterima(),
+                'sudahDiterima' => $pekerjaan->jumlahDiterima(),
             ]
         );
     }
@@ -257,8 +256,7 @@ class PekerjaanController extends Controller
                     < $accepted
                 ) {
                     throw ValidationException::withMessages([
-                        'jumlah_pekerja' =>
-                            'Kuota tidak boleh lebih kecil dari jumlah pekerja yang diterima.',
+                        'jumlah_pekerja' => 'Kuota tidak boleh lebih kecil dari jumlah pekerja yang diterima.',
                     ]);
                 }
 
@@ -269,8 +267,7 @@ class PekerjaanController extends Controller
                     (int) $current->jumlah_pekerja
                 ) {
                     $current->update([
-                        'status_pekerjaan' =>
-                            'penuh',
+                        'status_pekerjaan' => 'penuh',
                     ]);
 
                     $current->tolakPelamarMenunggu(
@@ -390,8 +387,7 @@ class PekerjaanController extends Controller
                 );
 
                 $p->update([
-                    'status_pekerjaan' =>
-                        'sedang_dikerjakan',
+                    'status_pekerjaan' => 'sedang_dikerjakan',
                 ]);
 
                 foreach ($pekerja as $l) {
@@ -399,8 +395,9 @@ class PekerjaanController extends Controller
                         $l->id_pencari,
                         'pencari_kerja',
                         'Pekerjaan "'
-                        . $p->nama_pekerjaan
-                        . '" sudah dimulai. Selamat bekerja!'
+                        .$p->nama_pekerjaan
+                        .'" sudah dimulai. Selamat bekerja!',
+                        route('pekerjaan.show', $p, false)
                     );
                 }
 
@@ -456,8 +453,7 @@ class PekerjaanController extends Controller
                 );
 
                 $p->update([
-                    'status_pekerjaan' =>
-                        'ditutup',
+                    'status_pekerjaan' => 'ditutup',
                 ]);
 
                 return null;
@@ -480,35 +476,25 @@ class PekerjaanController extends Controller
     private function rules(): array
     {
         return [
-            'nama_pekerjaan' =>
-                'required|string|max:150',
+            'nama_pekerjaan' => 'required|string|max:150',
 
-            'id_keahlian' =>
-                'required|exists:keahlian,id_keahlian',
+            'id_keahlian' => 'required|exists:keahlian,id_keahlian',
 
-            'deskripsi' =>
-                'required|string|max:2000',
+            'deskripsi' => 'required|string|max:2000',
 
-            'lokasi' =>
-                'required|string|max:500',
+            'lokasi' => 'required|string|max:500',
 
-            'tanggal_pengerjaan' =>
-                'required|date|after_or_equal:today',
+            'tanggal_pengerjaan' => 'required|date|after_or_equal:today',
 
-            'jumlah_pekerja' =>
-                'required|integer|min:1|max:100',
+            'jumlah_pekerja' => 'required|integer|min:1|max:100',
 
-            'upah' =>
-                'required|numeric|min:0|max:9999999999',
+            'upah' => 'required|numeric|min:0|max:9999999999',
 
-            'persyaratan' =>
-                'nullable|string|max:2000',
+            'persyaratan' => 'nullable|string|max:2000',
 
-            'latitude' =>
-                'nullable|numeric|between:-90,90',
+            'latitude' => 'nullable|numeric|between:-90,90',
 
-            'longitude' =>
-                'nullable|numeric|between:-180,180',
+            'longitude' => 'nullable|numeric|between:-180,180',
         ];
     }
 

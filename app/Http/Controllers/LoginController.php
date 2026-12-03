@@ -2,15 +2,21 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Contracts\View\View;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 class LoginController extends Controller
 {
-    public function showLogin()
+    public function showLogin(Request $request): View
     {
-        return view('login');
+        $candidate = $request->session()->get('pengajuan_ulang_akun');
+        $account = $this->rejectedAccount($candidate)?->first();
+
+        return view('login', ['akunDitolak' => $account]);
     }
 
     public function login(Request $request)
@@ -21,6 +27,7 @@ class LoginController extends Controller
             'password' => 'required|string',
         ]);
 
+        $request->session()->forget('pengajuan_ulang_akun');
         $role = $request->role;
 
         // =========================================================
@@ -72,14 +79,14 @@ class LoginController extends Controller
                 ->first();
 
             // Cek apakah email ada di database
-            if (!$user) {
+            if (! $user) {
                 return back()
                     ->withErrors(['email' => 'Email belum terdaftar sebagai pemberi kerja.'])
                     ->withInput($request->except('password'));
             }
 
             // Cek apakah password cocok
-            if (!Hash::check($request->password, $user->password)) {
+            if (! Hash::check($request->password, $user->password)) {
                 return back()
                     ->withErrors(['password' => 'Password yang kamu masukkan salah.'])
                     ->withInput($request->except('password'));
@@ -91,9 +98,17 @@ class LoginController extends Controller
                     ->with('error', 'Akun kamu masih menunggu verifikasi admin.');
             }
 
+            if ($user->status_verifikasi === 'ditolak' && $user->status_akun === 'aktif') {
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+                $request->session()->put('pengajuan_ulang_akun', ['role' => $role, 'id' => $user->id_pemberi]);
+
+                return redirect()->route('login');
+            }
+
             if ($user->status_verifikasi !== 'terverifikasi') {
                 return back()->withInput($request->except('password'))
-                    ->with('error', 'Akun belum diverifikasi admin.');
+                    ->with('error', 'Verifikasi akun belum disetujui.');
             }
 
             // Cek status akun
@@ -124,14 +139,14 @@ class LoginController extends Controller
                 ->first();
 
             // Cek apakah email ada di database
-            if (!$user) {
+            if (! $user) {
                 return back()
                     ->withErrors(['email' => 'Email belum terdaftar sebagai pencari kerja.'])
                     ->withInput($request->except('password'));
             }
 
             // Cek apakah password cocok
-            if (!Hash::check($request->password, $user->password)) {
+            if (! Hash::check($request->password, $user->password)) {
                 return back()
                     ->withErrors(['password' => 'Password yang kamu masukkan salah.'])
                     ->withInput($request->except('password'));
@@ -143,9 +158,17 @@ class LoginController extends Controller
                     ->with('error', 'Akun kamu masih menunggu verifikasi admin.');
             }
 
+            if ($user->status_verifikasi === 'ditolak' && $user->status_akun === 'aktif') {
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+                $request->session()->put('pengajuan_ulang_akun', ['role' => $role, 'id' => $user->id_pencari]);
+
+                return redirect()->route('login');
+            }
+
             if ($user->status_verifikasi !== 'terverifikasi') {
                 return back()->withInput($request->except('password'))
-                    ->with('error', 'Akun belum diverifikasi admin.');
+                    ->with('error', 'Verifikasi akun belum disetujui.');
             }
 
             // Cek status akun
@@ -175,6 +198,38 @@ class LoginController extends Controller
                 'error',
                 'Email, password, atau role tidak sesuai.'
             );
+    }
+
+    public function ajukanUlang(Request $request): RedirectResponse
+    {
+        $candidate = $request->session()->pull('pengajuan_ulang_akun');
+        $updated = $this->rejectedAccount($candidate)?->update([
+            'status_verifikasi' => 'menunggu',
+            'alasan_penolakan' => null,
+            'id_admin' => null,
+        ]);
+
+        return redirect()->route('login')->with(
+            $updated ? 'success' : 'error',
+            $updated ? 'Akun diajukan kembali dan menunggu verifikasi admin.' : 'Untuk mengajukan ulang, masukkan kembali email dan password akun.',
+        );
+    }
+
+    private function rejectedAccount(?array $candidate): ?Builder
+    {
+        [$table, $key] = match ($candidate['role'] ?? null) {
+            'pemberi_kerja' => ['pemberi_kerja', 'id_pemberi'],
+            'pencari_kerja' => ['pencari_kerja', 'id_pencari'],
+            default => [null, null],
+        };
+
+        if ($table === null) {
+            return null;
+        }
+
+        return DB::table($table)->where($key, $candidate['id'])
+            ->where('status_verifikasi', 'ditolak')
+            ->where('status_akun', 'aktif');
     }
 
     public function logout(Request $request)

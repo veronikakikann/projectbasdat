@@ -7,14 +7,23 @@ use App\Models\Lamaran;
 use App\Models\Notifikasi;
 use App\Models\Pekerjaan;
 use App\Models\PencariKerja;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class LamaranController extends Controller
 {
-    public function index()
+    public function index(Request $request): View
     {
+        $tabs = [
+            'menunggu' => 'Diajukan',
+            'diterima' => 'Diterima / Berjalan',
+            'selesai' => 'Selesai',
+            'ditolak' => 'Ditolak',
+        ];
+        $status = $request->query('status');
+        $status = is_string($status) && isset($tabs[$status]) ? $status : null;
         $idPencari = session('user_id');
 
         $lamaran = Lamaran::with([
@@ -27,6 +36,7 @@ class LamaranController extends Controller
                 'id_pencari',
                 $idPencari
             )
+            ->when($status, fn ($query) => $query->where('status_lamaran', $status))
             ->orderByDesc(
                 'tanggal_submit'
             )
@@ -34,7 +44,7 @@ class LamaranController extends Controller
 
         return view(
             'pencari.lamaran.index',
-            compact('lamaran')
+            compact('lamaran', 'status', 'tabs')
         );
     }
 
@@ -48,7 +58,7 @@ class LamaranController extends Controller
             $idPencari
         );
 
-        if (!$pencari) {
+        if (! $pencari) {
             return redirect()
                 ->route('login')
                 ->with(
@@ -109,18 +119,14 @@ class LamaranController extends Controller
                     return 'Kuota pekerja sudah penuh.';
                 }
 
-                Lamaran::create([
-                    'id_pekerjaan' =>
-                        $pekerjaan->id_pekerjaan,
+                $lamaran = Lamaran::create([
+                    'id_pekerjaan' => $pekerjaan->id_pekerjaan,
 
-                    'id_pencari' =>
-                        $idPencari,
+                    'id_pencari' => $idPencari,
 
-                    'status_lamaran' =>
-                        'menunggu',
+                    'status_lamaran' => 'menunggu',
 
-                    'tanggal_submit' =>
-                        now(),
+                    'tanggal_submit' => now(),
                 ]);
 
                 /*
@@ -131,9 +137,10 @@ class LamaranController extends Controller
                     $pekerjaan->id_pemberi,
                     'pemberi_kerja',
                     $pencari->nama
-                    . ' mengajukan lamaran untuk pekerjaan "'
-                    . $pekerjaan->nama_pekerjaan
-                    . '".'
+                    .' mengajukan lamaran untuk pekerjaan "'
+                    .$pekerjaan->nama_pekerjaan
+                    .'".',
+                    route('pemberi.pelamar.index', $pekerjaan, false).'#lamaran-'.$lamaran->getKey()
                 );
 
                 return null;
@@ -209,9 +216,10 @@ class LamaranController extends Controller
                     $pekerjaan->id_pemberi,
                     'pemberi_kerja',
                     $namaPencari
-                    . ' membatalkan lamaran untuk pekerjaan "'
-                    . $pekerjaan->nama_pekerjaan
-                    . '".'
+                    .' membatalkan lamaran untuk pekerjaan "'
+                    .$pekerjaan->nama_pekerjaan
+                    .'".',
+                    route('pemberi.pelamar.index', $pekerjaan, false)
                 );
 
                 $current->delete();

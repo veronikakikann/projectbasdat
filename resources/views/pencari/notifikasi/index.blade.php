@@ -130,7 +130,8 @@
             );
         @endphp
 
-        <div
+        <{{ $n->tautan ? 'a' : 'div' }}
+            @if($n->tautan) href="{{ $n->tautan }}" @endif
             class="notif-item {{ $isBaru ? 'notif-unread' : '' }}"
         >
 
@@ -178,7 +179,7 @@
 
             </div>
 
-        </div>
+        </{{ $n->tautan ? 'a' : 'div' }}>
 
     @empty
 
