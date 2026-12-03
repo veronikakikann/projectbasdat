@@ -195,6 +195,21 @@
         color: var(--color-ink-soft);
     }
 
+    .job-eligibility {
+        display: inline-block;
+        padding: .15rem .45rem;
+        border-radius: 6px;
+        background: #fef3c7;
+        color: #78350f;
+        font-size: .78rem;
+        font-weight: 600;
+    }
+
+    .job-eligibility--match {
+        background: #dcfce7;
+        color: #166534;
+    }
+
     @media (max-width: 800px) {
         .filter-row {
             grid-template-columns: 1fr;
@@ -217,7 +232,7 @@
     </h2>
 
     <p class="search-desc">
-        Temukan pekerjaan yang sesuai dengan keahlian terverifikasi dan lokasi kamu.
+        Lihat lowongan terbuka. Kamu bisa melamar jika keahlian yang dibutuhkan sudah terverifikasi di akunmu.
     </p>
 
 </div>
@@ -256,7 +271,7 @@
                     @foreach($daftarKecamatan as $kec)
                         <option
                             value="{{ $kec->id_kecamatan }}"
-                            {{ (string) request('id_kecamatan') === (string) $kec->id_kecamatan ? 'selected' : '' }}
+                            @selected((string) $filterKecamatan === (string) $kec->id_kecamatan)
                         >
                             {{ $kec->nama }}
                         </option>
@@ -281,7 +296,7 @@
                     id="lokasi"
                     name="lokasi"
                     class="form-control"
-                    value="{{ request('lokasi') }}"
+                    value="{{ $lokasi }}"
                     placeholder="Contoh: Jl. Kertajaya"
                 >
 
@@ -303,14 +318,13 @@
                     class="form-control"
                 >
 
-                    <option value="">
-                        Semua keahlian saya
-                    </option>
+                    <option value="" @selected($filterKeahlian === '')>Semua keahlian</option>
+                    <option value="saya" @selected($filterKeahlian === 'saya')>Keahlian saya</option>
 
                     @foreach($keahlianTerverifikasi as $keahlian)
                         <option
                             value="{{ $keahlian->id_keahlian }}"
-                            {{ (string) request('id_keahlian') === (string) $keahlian->id_keahlian ? 'selected' : '' }}
+                            @selected((string) $filterKeahlian === (string) $keahlian->id_keahlian)
                         >
                             {{ $keahlian->nama_keahlian }}
                         </option>
@@ -341,6 +355,13 @@
 
         </div>
 
+        @if($punyaKoordinat)
+            <label style="display: inline-flex; gap: .5rem; align-items: center; margin-top: 1rem;">
+                <input type="checkbox" name="dekat" value="1" @checked($dekat)>
+                Dalam radius 10 km
+            </label>
+        @endif
+
     </form>
 
 </div>
@@ -351,6 +372,7 @@
 <div class="job-list">
 
     @forelse($pekerjaan as $job)
+        @php($keahlianCocok = $keahlianIds->containsStrict((int) $job->id_keahlian))
 
         <div class="job-card">
 
@@ -390,6 +412,9 @@
                     🛠️
                     <strong>Keahlian:</strong>
                     {{ $job->keahlian->nama_keahlian ?? '-' }}
+                    <span class="job-eligibility {{ $keahlianCocok ? 'job-eligibility--match' : '' }}">
+                        {{ $keahlianCocok ? 'Keahlian sesuai' : 'Perlu keahlian terverifikasi' }}
+                    </span>
                 </div>
 
                 <div class="job-info-item">
@@ -447,15 +472,15 @@
                 🔎
             </div>
 
-            @if($keahlianTerverifikasi->isEmpty())
+            @if($filterKeahlian === 'saya' && $keahlianTerverifikasi->isEmpty())
 
                 <h3 style="color:var(--color-ink); margin-bottom:0.5rem;">
                     Belum ada keahlian terverifikasi
                 </h3>
 
                 <p>
-                    Lowongan hanya dapat dicocokkan dengan keahlian
-                    yang sudah diverifikasi oleh Admin.
+                    Ajukan keahlian untuk mulai melamar atau pilih Semua keahlian untuk melihat lowongan.
+                    <a href="{{ route('keahlian_pencari_kerja.index') }}">Buka Keahlian Saya</a>
                 </p>
 
             @else
@@ -465,8 +490,7 @@
                 </h3>
 
                 <p>
-                    Tidak ditemukan lowongan tersedia yang sesuai
-                    dengan keahlian dan filter lokasi kamu.
+                    Tidak ada lowongan tersedia untuk filter yang dipilih.
                 </p>
 
             @endif

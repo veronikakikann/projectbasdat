@@ -574,7 +574,15 @@ $bisaUploadBukti =
                 pekerjaan sebelum mengirim lamaran.
             </div>
 
-            @if(
+            @if(!$keahlianSesuai)
+
+                <div class="alert alert-warning">
+                    Untuk melamar, kamu perlu keahlian terverifikasi sebagai
+                    <strong>{{ $pekerjaan->keahlian?->nama_keahlian ?? 'kategori yang dibutuhkan lowongan ini' }}</strong>.
+                    <a href="{{ route('keahlian_pencari_kerja.index') }}">Buka Keahlian Saya</a>
+                </div>
+
+            @elseif(
                 $pekerjaan->status_pekerjaan === 'tersedia'
                 && $jumlahDiterima < $pekerjaan->jumlah_pekerja
             )

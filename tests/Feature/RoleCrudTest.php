@@ -184,6 +184,10 @@ class RoleCrudTest extends TestCase
         $workers = PencariKerja::factory()->count(2)->create();
         $applications = [];
         foreach ($workers as $worker) {
+            KeahlianPencariKerja::factory()->create([
+                'id_pencari' => $worker->getKey(), 'id_keahlian' => $job->id_keahlian,
+                'status_verifikasi_keahlian' => 'terverifikasi',
+            ]);
             $this->loginAs('pencari_kerja', $worker);
             $this->post(route('pencari.lamar', $job), ['id_pencari' => 999, 'status_lamaran' => 'diterima'])
                 ->assertSessionHasNoErrors();
@@ -365,6 +369,10 @@ class RoleCrudTest extends TestCase
         $application = Lamaran::factory()->create();
         $worker = $application->pencariKerja;
         $job = $application->pekerjaan;
+        KeahlianPencariKerja::factory()->create([
+            'id_pencari' => $worker->getKey(), 'id_keahlian' => $job->id_keahlian,
+            'status_verifikasi_keahlian' => 'terverifikasi',
+        ]);
         $this->loginAs('pencari_kerja', $worker);
         $this->post(route('pencari.lamar', $job))->assertSessionHas('error');
         $this->delete(route('pencari.lamaran.batal', $application))->assertSessionHas('success');
@@ -487,7 +495,7 @@ class RoleCrudTest extends TestCase
         $this->assertEquals(0, $other->fresh()->status_baca);
     }
 
-    public function test_job_search_matches_verified_skills_and_radius_on_sqlite(): void
+    public function test_job_search_can_opt_into_radius_without_hiding_other_jobs_by_default(): void
     {
         $worker = PencariKerja::factory()->create(['latitude' => -7.25, 'longitude' => 112.75]);
         $skill = Keahlian::factory()->create();
@@ -499,10 +507,87 @@ class RoleCrudTest extends TestCase
         Pekerjaan::factory()->create(['id_keahlian' => $skill->id_keahlian, 'nama_pekerjaan' => 'Jauh', 'latitude' => -6.2, 'longitude' => 106.8]);
         $this->loginAs('pencari_kerja', $worker);
         Pekerjaan::factory()->create(['id_keahlian' => $skill->id_keahlian, 'nama_pekerjaan' => 'Tanpa latitude', 'latitude' => null, 'longitude' => 112.751]);
-        $this->get(route('pencari.cari-pekerjaan'))->assertOk()->assertSee('Dekat')->assertDontSee('Jauh')->assertDontSee('Tanpa latitude');
+        $this->get(route('pencari.cari-pekerjaan'))
+            ->assertOk()->assertSee('Dekat')->assertSee('Jauh')->assertSee('Tanpa latitude');
+        $this->get(route('pencari.cari-pekerjaan', ['dekat' => 1]))
+            ->assertOk()->assertSee('Dekat')->assertDontSee('Jauh')->assertDontSee('Tanpa latitude');
         $this->get(route('pekerjaan.show', $near))->assertOk();
         $this->get(route('pencari.dashboard'))->assertOk();
         $this->get(route('pencari.profil'))->assertOk();
+    }
+
+    public function test_any_open_job_is_visible_but_applications_require_the_same_verified_skill(): void
+    {
+        $worker = PencariKerja::factory()->create();
+        $electrician = Keahlian::factory()->create(['nama_keahlian' => 'Kategori Listrik Uji']);
+        $cleaner = Keahlian::factory()->create(['nama_keahlian' => 'Kategori Bersih Uji']);
+        $other = Keahlian::factory()->create(['nama_keahlian' => 'Kategori Antar Uji']);
+        $verified = KeahlianPencariKerja::factory()->create([
+            'id_pencari' => $worker->getKey(), 'id_keahlian' => $electrician->getKey(),
+            'status_verifikasi_keahlian' => 'terverifikasi',
+        ]);
+        $waiting = KeahlianPencariKerja::factory()->create([
+            'id_pencari' => $worker->getKey(), 'id_keahlian' => $cleaner->getKey(),
+            'status_verifikasi_keahlian' => 'menunggu',
+        ]);
+        KeahlianPencariKerja::factory()->create([
+            'id_pencari' => $worker->getKey(), 'id_keahlian' => $other->getKey(),
+            'status_verifikasi_keahlian' => 'terverifikasi',
+        ]);
+
+        $district = DB::table('kecamatan')->orderBy('id_kecamatan')->first();
+        $otherDistrict = DB::table('kecamatan')->where('id_kecamatan', '!=', $district->id_kecamatan)->first();
+        $match = Pekerjaan::factory()->create([
+            'id_keahlian' => $electrician->getKey(), 'nama_pekerjaan' => 'Instalasi Uji',
+            'id_kecamatan' => $district->id_kecamatan, 'lokasi' => 'Jl. Kertajaya',
+        ]);
+        $pendingSkill = Pekerjaan::factory()->create([
+            'id_keahlian' => $cleaner->getKey(), 'nama_pekerjaan' => 'Bersihkan Gudang Uji',
+            'id_kecamatan' => $district->id_kecamatan, 'lokasi' => 'Jl. Kertajaya',
+        ]);
+        $secondMatch = Pekerjaan::factory()->create([
+            'id_keahlian' => $other->getKey(), 'nama_pekerjaan' => 'Antar Barang Uji',
+            'id_kecamatan' => $otherDistrict->id_kecamatan, 'lokasi' => 'Jl. Kertajaya',
+        ]);
+        $closed = Pekerjaan::factory()->create([
+            'id_keahlian' => $electrician->getKey(), 'nama_pekerjaan' => 'Lowongan Ditutup Uji',
+            'status_pekerjaan' => 'ditutup',
+        ]);
+
+        $this->loginAs('pencari_kerja', $worker);
+        $this->get(route('pencari.cari-pekerjaan'))->assertOk()->assertSeeInOrder(['Semua keahlian', 'Keahlian saya'])
+            ->assertSee($match->nama_pekerjaan)->assertSee($pendingSkill->nama_pekerjaan)->assertSee($secondMatch->nama_pekerjaan)
+            ->assertDontSee($closed->nama_pekerjaan);
+        $this->get(route('pencari.cari-pekerjaan', ['id_keahlian' => 'saya']))->assertOk()
+            ->assertSee($match->nama_pekerjaan)->assertSee($secondMatch->nama_pekerjaan)->assertDontSee($pendingSkill->nama_pekerjaan);
+        $this->get(route('pencari.cari-pekerjaan', ['id_keahlian' => $electrician->getKey()]))->assertOk()
+            ->assertSee($match->nama_pekerjaan)->assertDontSee($secondMatch->nama_pekerjaan);
+        $this->get(route('pencari.cari-pekerjaan', ['id_kecamatan' => $district->id_kecamatan, 'lokasi' => 'Kertajaya', 'id_keahlian' => 'saya']))
+            ->assertOk()->assertSee($district->nama)->assertSee($match->nama_pekerjaan)
+            ->assertDontSee($pendingSkill->nama_pekerjaan)->assertDontSee($secondMatch->nama_pekerjaan);
+        $this->get(route('pencari.cari-pekerjaan', ['id_kecamatan' => $district->id_kecamatan, 'lokasi' => 'Alamat Tak Dikenal']))
+            ->assertOk()->assertDontSee($match->nama_pekerjaan);
+        $this->get(route('pekerjaan.show', $pendingSkill))->assertOk()
+            ->assertSee('Untuk melamar, kamu perlu keahlian terverifikasi')->assertDontSee('Lamar Sekarang');
+        $this->post(route('pencari.lamar', $pendingSkill), ['id_keahlian' => $electrician->getKey()])
+            ->assertSessionHas('error', 'Kamu hanya bisa melamar lowongan yang sesuai dengan keahlian terverifikasi.');
+        $this->assertDatabaseMissing('lamaran', ['id_pekerjaan' => $pendingSkill->getKey(), 'id_pencari' => $worker->getKey()]);
+
+        $this->get(route('pekerjaan.show', $match))->assertOk()->assertSee('Lamar Sekarang');
+        $verified->update(['status_verifikasi_keahlian' => 'ditolak']);
+        $this->post(route('pencari.lamar', $match))->assertSessionHas('error');
+        $waiting->update(['status_verifikasi_keahlian' => 'terverifikasi']);
+        $this->post(route('pencari.lamar', $pendingSkill))->assertRedirect(route('pencari.lamaran-saya'));
+        $this->assertDatabaseHas('lamaran', [
+            'id_pekerjaan' => $pendingSkill->getKey(), 'id_pencari' => $worker->getKey(), 'status_lamaran' => 'menunggu',
+        ]);
+
+        $newWorker = PencariKerja::factory()->create();
+        $this->loginAs('pencari_kerja', $newWorker);
+        $this->get(route('pencari.cari-pekerjaan'))->assertOk()->assertSee($match->nama_pekerjaan);
+        $this->get(route('pencari.cari-pekerjaan', ['id_keahlian' => 'saya']))
+            ->assertOk()->assertSee('Belum ada keahlian terverifikasi');
+        $this->post(route('pencari.lamar', $secondMatch))->assertSessionHas('error');
     }
 
     public function test_legacy_documents_are_moved_privately_and_command_is_idempotent(): void

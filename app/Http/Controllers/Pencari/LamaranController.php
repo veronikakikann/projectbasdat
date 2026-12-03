@@ -110,6 +110,14 @@ class LamaranController extends Controller
                     return 'Kamu sudah melamar pekerjaan ini.';
                 }
 
+                $keahlianSesuai = $pencari->keahlianTerverifikasi()
+                    ->where('keahlian.id_keahlian', $pekerjaan->id_keahlian)
+                    ->lockForUpdate()->first();
+
+                if (! $keahlianSesuai) {
+                    return 'Kamu hanya bisa melamar lowongan yang sesuai dengan keahlian terverifikasi.';
+                }
+
                 $jumlahDiterima = Lamaran::where(
                     'id_pekerjaan',
                     $pekerjaan->id_pekerjaan

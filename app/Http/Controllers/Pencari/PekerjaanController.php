@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Pekerjaan;
 use App\Models\PencariKerja;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class PekerjaanController extends Controller
 {
@@ -24,178 +25,83 @@ class PekerjaanController extends Controller
                 );
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | Ambil hanya keahlian Pencari yang sudah terverifikasi
-        |--------------------------------------------------------------------------
-        */
-
-        $keahlianTerverifikasi = $pencari
-            ->keahlian()
-            ->wherePivot(
-                'status_verifikasi_keahlian',
-                'terverifikasi'
-            )
-            ->orderBy('nama_keahlian')
-            ->get();
-
-        $keahlianIds = $keahlianTerverifikasi
-            ->pluck('id_keahlian');
-
-        /*
-        |--------------------------------------------------------------------------
-        | Query pekerjaan
-        |--------------------------------------------------------------------------
-        */
-
-        $query = Pekerjaan::with([
-            'pemberiKerja',
-            'keahlian',
-        ])
-            ->where(
-                'status_pekerjaan',
-                'tersedia'
-            )
-            ->whereIn(
-                'id_keahlian',
-                $keahlianIds
-            );
-
-        /*
-        |--------------------------------------------------------------------------
-        | Filter kategori keahlian
-        |--------------------------------------------------------------------------
-        */
-
-        if ($request->filled('id_keahlian')) {
-            $query->where(
-                'id_keahlian',
-                $request->input('id_keahlian')
-            );
+        $keahlianTerverifikasi = $pencari->keahlianTerverifikasi()
+            ->orderBy('nama_keahlian')->get()->unique('id_keahlian')->values();
+        $keahlianIds = $keahlianTerverifikasi->pluck('id_keahlian')->map(fn ($id) => (int) $id);
+        $filterKeahlian = $request->query('id_keahlian', '');
+        if ($filterKeahlian !== 'saya'
+            && (! is_string($filterKeahlian) || ! ctype_digit($filterKeahlian) || ! $keahlianIds->containsStrict((int) $filterKeahlian))) {
+            $filterKeahlian = '';
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | Filter lokasi berdasarkan teks alamat
-        |--------------------------------------------------------------------------
-        */
-
-        if ($request->filled('id_kecamatan')) {
-            $query->where(
-                'id_kecamatan',
-                (int) $request->input('id_kecamatan')
-            );
+        $query = Pekerjaan::with(['pemberiKerja', 'keahlian'])->where('status_pekerjaan', 'tersedia');
+        if ($filterKeahlian === 'saya') {
+            $query->whereIn('id_keahlian', $keahlianIds);
+        } elseif ($filterKeahlian !== '') {
+            $query->where('id_keahlian', (int) $filterKeahlian);
         }
 
-        if ($request->filled('lokasi')) {
-            $lokasi = trim(
-                $request->input('lokasi')
-            );
-
-            $query->where(
-                'lokasi',
-                'like',
-                '%' . $lokasi . '%'
-            );
-        }
-
-        /*
-        |--------------------------------------------------------------------------
-        | Matching lokasi berdasarkan koordinat
-        |--------------------------------------------------------------------------
-        */
-
-        if (
-            $pencari->latitude !== null
-            && $pencari->longitude !== null
-        ) {
-            $latitude = (float) $pencari->latitude;
-            $longitude = (float) $pencari->longitude;
-
-            $latitudeMargin = rad2deg(10 / 6371);
-
-            $pekerjaan = $query
-                ->whereNotNull('latitude')
-                ->whereNotNull('longitude')
-                ->whereBetween(
-                    'latitude',
-                    [
-                        $latitude - $latitudeMargin,
-                        $latitude + $latitudeMargin,
-                    ]
-                )
-                ->get()
-                ->each(
-                    function (
-                        Pekerjaan $job
-                    ) use (
-                        $latitude,
-                        $longitude
-                    ): void {
-                        $deltaLat = deg2rad(
-                            (float) $job->latitude
-                            - $latitude
-                        );
-
-                        $deltaLon = deg2rad(
-                            (float) $job->longitude
-                            - $longitude
-                        );
-
-                        $a =
-                            sin($deltaLat / 2) ** 2
-                            +
-                            cos(deg2rad($latitude))
-                            *
-                            cos(
-                                deg2rad(
-                                    (float) $job->latitude
-                                )
-                            )
-                            *
-                            sin($deltaLon / 2) ** 2;
-
-                        $a = min(
-                            1,
-                            max(0, $a)
-                        );
-
-                        $job->jarak_km =
-                            6371
-                            *
-                            2
-                            *
-                            asin(
-                                sqrt($a)
-                            );
-                    }
-                )
-                ->filter(
-                    fn (
-                        Pekerjaan $job
-                    ): bool =>
-                        $job->jarak_km <= 10
-                )
-                ->sortBy('jarak_km')
-                ->values();
+        $daftarKecamatan = DB::table('kecamatan')->orderBy('nama')->get(['id_kecamatan', 'nama']);
+        $filterKecamatan = $request->query('id_kecamatan', '');
+        if (is_string($filterKecamatan) && ctype_digit($filterKecamatan) && (int) $filterKecamatan > 0) {
+            $query->where('id_kecamatan', (int) $filterKecamatan);
         } else {
-            $pekerjaan = $query
-                ->orderByDesc('tanggal_posting')
-                ->get();
+            $filterKecamatan = '';
         }
 
-        $daftarKecamatan = \Illuminate\Support\Facades\DB::table('kecamatan')
-            ->orderBy('nama')
-            ->get(['id_kecamatan', 'nama']);
+        $lokasi = $request->query('lokasi', '');
+        $lokasi = is_string($lokasi) ? trim($lokasi) : '';
+        if ($lokasi !== '') {
+            $query->where('lokasi', 'like', '%'.$lokasi.'%');
+        }
+
+        $punyaKoordinat = $pencari->latitude !== null && $pencari->longitude !== null;
+        $dekat = $punyaKoordinat && $request->boolean('dekat');
+        if ($dekat) {
+            $latitude = (float) $pencari->latitude;
+            $latitudeMargin = rad2deg(10 / 6371);
+            $query->whereNotNull('latitude')->whereNotNull('longitude')
+                ->whereBetween('latitude', [$latitude - $latitudeMargin, $latitude + $latitudeMargin]);
+        }
+
+        $pekerjaan = $query->orderByDesc('tanggal_posting')->orderByDesc('id_pekerjaan')->get();
+        if ($punyaKoordinat) {
+            foreach ($pekerjaan as $job) {
+                if ($job->latitude !== null && $job->longitude !== null) {
+                    $job->jarak_km = $this->jarak($pencari, $job);
+                }
+            }
+        }
+
+        if ($dekat) {
+            $pekerjaan = $pekerjaan->filter(fn (Pekerjaan $job): bool => $job->jarak_km <= 10)
+                ->sortBy('jarak_km')->values();
+        }
 
         return view(
             'pencari.pekerjaan.index',
             compact(
                 'pekerjaan',
                 'keahlianTerverifikasi',
-                'daftarKecamatan'
+                'keahlianIds',
+                'filterKeahlian',
+                'daftarKecamatan',
+                'filterKecamatan',
+                'lokasi',
+                'punyaKoordinat',
+                'dekat'
             )
         );
+    }
+
+    private function jarak(PencariKerja $pencari, Pekerjaan $pekerjaan): float
+    {
+        $asal = deg2rad((float) $pencari->latitude);
+        $tujuan = deg2rad((float) $pekerjaan->latitude);
+        $deltaLon = deg2rad((float) $pekerjaan->longitude - (float) $pencari->longitude);
+        $a = sin(($tujuan - $asal) / 2) ** 2 + cos($asal) * cos($tujuan) * sin($deltaLon / 2) ** 2;
+
+        return 6371 * 2 * asin(sqrt(max(0, min(1, $a))));
     }
 
     public function show(Pekerjaan $pekerjaan)
@@ -214,6 +120,8 @@ class PekerjaanController extends Controller
             ->first();
 
         $sudahMelamar = $lamaranSaya !== null;
+        $keahlianSesuai = ! $sudahMelamar && PencariKerja::findOrFail(session('user_id'))
+            ->keahlianTerverifikasi()->where('keahlian.id_keahlian', $pekerjaan->id_keahlian)->exists();
 
         /*
          * Pencari boleh membuka:
@@ -242,6 +150,7 @@ class PekerjaanController extends Controller
             compact(
                 'pekerjaan',
                 'sudahMelamar',
+                'keahlianSesuai',
                 'lamaranSaya',
                 'jumlahDiterima'
             )

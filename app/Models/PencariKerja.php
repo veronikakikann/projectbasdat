@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class PencariKerja extends Model
 {
@@ -62,6 +63,11 @@ class PencariKerja extends Model
             'status_verifikasi_keahlian',
             'tanggal_upload'
         );
+    }
+
+    public function keahlianTerverifikasi(): BelongsToMany
+    {
+        return $this->keahlian()->wherePivot('status_verifikasi_keahlian', 'terverifikasi');
     }
 
     // Semua pengajuan keahlian milik pencari
