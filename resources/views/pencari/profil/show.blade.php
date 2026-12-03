@@ -383,6 +383,10 @@
     <div>
 
         <div class="card">
+            @include('partials.ulasan-profil')
+        </div>
+
+        <div class="card">
 
             <h3 class="side-title">
 

@@ -29,10 +29,6 @@
     .btn-edit { display: inline-flex; align-items: center; gap: 0.5rem; background: var(--color-primary); color: white; padding: 0.6rem 1.2rem; border-radius: 8px; font-weight: 600; text-decoration: none; transition: 0.2s; }
     .btn-edit:hover { background: var(--color-primary-dark); }
 
-    .rating-stat { text-align: center; padding: 1.5rem; background: #F8FAFC; border-radius: 8px; border: 1px solid var(--color-border); }
-    .rating-score { font-size: 2.5rem; font-weight: 800; color: #F59E0B; line-height: 1; margin-bottom: 0.5rem; }
-    .review-item { padding: 1rem 0; border-bottom: 1px solid var(--color-border); }
-    .review-item:last-child { border-bottom: none; }
 </style>
 
 @if (session('success'))
@@ -98,38 +94,9 @@
         </div>
     </div>
 
-    <!-- Kolom Kanan: Rating & Ulasan -->
     <div>
         <div class="card" style="padding: 1.5rem;">
-            <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 1rem; display: flex; align-items: center; gap: 8px;">
-                <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-                Reputasi Anda
-            </h3>
-            
-            <div class="rating-stat">
-                <div class="rating-score">{{ $stat && $stat->rata ? number_format($stat->rata, 1) : '0.0' }}</div>
-                <div style="color: var(--color-ink-soft); font-size: 0.9rem;">
-                    Berdasarkan <strong>{{ $stat->jumlah ?? 0 }}</strong> ulasan pekerja
-                </div>
-            </div>
-
-            <div style="margin-top: 1.5rem;">
-                <h4 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 0.5rem; color: var(--color-ink-soft);">Ulasan Terbaru</h4>
-                @forelse($ulasan as $u)
-                    <div class="review-item">
-                        <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
-                            <span style="font-weight: 700; font-size: 0.9rem;">{{ $u->lamaran->pencariKerja->nama ?? 'Pekerja' }}</span>
-                            <span style="color: #F59E0B; font-weight: 700; font-size: 0.85rem;">★ {{ $u->skor }}</span>
-                        </div>
-                        <div style="font-size: 0.85rem; color: var(--color-ink); line-height: 1.4;">"{{ $u->komentar }}"</div>
-                        <div style="font-size: 0.75rem; color: var(--color-ink-soft); margin-top: 4px;">{{ \Carbon\Carbon::parse($u->tanggal_rating)->diffForHumans() }}</div>
-                    </div>
-                @empty
-                    <div style="text-align: center; color: var(--color-ink-soft); font-size: 0.85rem; padding: 1rem 0;">
-                        Belum ada ulasan dari pekerja.
-                    </div>
-                @endforelse
-            </div>
+            @include('partials.ulasan-profil')
         </div>
     </div>
 </div>

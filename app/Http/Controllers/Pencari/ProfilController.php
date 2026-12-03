@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Pencari;
 
 use App\Http\Controllers\Controller;
 use App\Models\PencariKerja;
+use App\Models\Rating;
 use App\Support\ProfileUpdate;
 use App\Support\Wilayah;
 use Illuminate\Http\RedirectResponse;
@@ -17,10 +18,13 @@ class ProfilController extends Controller
     {
         $pencari = $this->user();
 
-        return view(
-            'pencari.profil.show',
-            compact('pencari')
-        );
+        $penilaian = Rating::where('arah_rating', 'pemberi_ke_pekerja')
+            ->where('penerima_rating', $pencari->getKey());
+        $stat = (clone $penilaian)->selectRaw('AVG(skor) as rata, COUNT(*) as jumlah')->first();
+        $ulasan = $penilaian->with('lamaran.pekerjaan.pemberiKerja')
+            ->orderByDesc('tanggal_rating')->orderByDesc('id_rating')->limit(5)->get();
+
+        return view('pencari.profil.show', compact('pencari', 'stat', 'ulasan'));
     }
 
     public function edit()

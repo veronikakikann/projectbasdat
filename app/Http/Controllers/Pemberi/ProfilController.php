@@ -23,7 +23,7 @@ class ProfilController extends Controller
             ->where('penerima_rating', $user->id_pemberi);
 
         $stat = $penilaian()->selectRaw('AVG(skor) as rata, COUNT(*) as jumlah')->first();
-        $ulasan = $penilaian()->with('lamaran.pencariKerja')->orderByDesc('tanggal_rating')->limit(5)->get();
+        $ulasan = $penilaian()->with('lamaran.pencariKerja')->orderByDesc('tanggal_rating')->orderByDesc('id_rating')->limit(5)->get();
 
         return view('pemberi.profil.show', compact('user', 'stat', 'ulasan'));
     }
