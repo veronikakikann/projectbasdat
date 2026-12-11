@@ -161,16 +161,45 @@ class DashboardDwController extends Controller
                 $jalurWilayah[] = [$filter['kel'], null];
             }
         }
-                $insight = [];
+                        // Insight otomatis, berbeda untuk tiap tab DW dan ikut filter yang dipilih.
+        $insight = [];
         try {
-            $rendah = DB::connection('dw')->table('fact_lowongan as f')
-                ->join('dim_keahlian as k', 'k.keahlian_key', '=', 'f.keahlian_key')
-                ->selectRaw('k.nama_keahlian, SUM(f.jumlah_pekerja) butuh, SUM(f.jumlah_terisi) terisi')
-                ->groupBy('k.nama_keahlian')
-                ->orderByRaw('SUM(f.jumlah_terisi)/SUM(f.jumlah_pekerja)')
-                ->first();
-            if ($rendah) {
-                $insight[] = "Keterisian terendah: {$rendah->nama_keahlian} ({$rendah->terisi} dari {$rendah->butuh} pekerja). Prioritaskan sosialisasi atau pelatihan.";
+            $q = $this->dasar($cfg, $filter);
+
+            if ($tab === 'lowongan') {
+                $r = $q->selectRaw('k.nama_keahlian, SUM(f.jumlah_pekerja) butuh, SUM(f.jumlah_terisi) terisi')
+                    ->groupBy('k.nama_keahlian')
+                    ->havingRaw('SUM(f.jumlah_pekerja) > 0')
+                    ->orderByRaw('SUM(f.jumlah_terisi) / SUM(f.jumlah_pekerja)')
+                    ->first();
+                if ($r) {
+                    $persen = round(100 * $r->terisi / $r->butuh);
+                    $insight[] = "Keterisian terendah: {$r->nama_keahlian}, baru {$r->terisi} dari {$r->butuh} pekerja terisi ({$persen}%). Prioritaskan sosialisasi atau pelatihan untuk keahlian ini.";
+                }
+            } elseif ($tab === 'upah') {
+                $per = $q->selectRaw('k.nama_keahlian, ROUND(AVG(f.upah)) rata')
+                    ->groupBy('k.nama_keahlian')
+                    ->orderByDesc('rata')
+                    ->get();
+                if ($per->isNotEmpty()) {
+                    $atas = $per->first();
+                    $bawah = $per->last();
+                    $upahAtas = 'Rp'.number_format($atas->rata, 0, ',', '.');
+                    $upahBawah = 'Rp'.number_format($bawah->rata, 0, ',', '.');
+                    $insight[] = "Rata-rata upah tertinggi: {$atas->nama_keahlian} ({$upahAtas} per orang).";
+                    if ($per->count() > 1) {
+                        $insight[] = "Rata-rata upah terendah: {$bawah->nama_keahlian} ({$upahBawah} per orang).";
+                    }
+                }
+            } else {
+                $r = $q->selectRaw('k.nama_keahlian, ROUND(AVG(f.skor), 2) rata, COUNT(*) jumlah')
+                    ->groupBy('k.nama_keahlian')
+                    ->orderBy('rata')
+                    ->first();
+                if ($r) {
+                    $skor = number_format($r->rata, 2, ',', '.');
+                    $insight[] = "Rata-rata skor terendah: {$r->nama_keahlian} ({$skor} dari 5, dari {$r->jumlah} rating). Perlu evaluasi kualitas layanan pada keahlian ini.";
+                }
             }
         } catch (Throwable) {
         }
