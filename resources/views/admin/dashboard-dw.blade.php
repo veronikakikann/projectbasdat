@@ -129,6 +129,19 @@
         @endif
     </div>
 
+    @if(session('success'))
+       <p style="color:green;font-weight:bold">{{ session('success') }}</p>
+    @endif
+    @if(!empty($insight))
+    <div class="dw-kpi" style="margin-bottom:1rem">
+       <div class="lbl">Insight</div>
+    @foreach($insight as $i)<p>{{ $i }}</p>@endforeach
+    </div>
+    @endif
+    <form method="POST" action="{{ route('admin.dashboard-dw.refresh') }}" style="margin-bottom:1rem">
+        @csrf
+        <button type="submit" class="dw-kpi" style="cursor:pointer">Perbarui DW</button>
+    </form>
     <div class="dw-kpis">
         @foreach($cfg['ukuran'] as $kolom => [$label, , $tipe])
             <div class="dw-kpi">
