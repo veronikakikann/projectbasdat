@@ -73,6 +73,11 @@ Route::middleware('role:admin')->group(function (): void {
         '/admin/dashboard',
         [AdminDashboardController::class, 'index']
     )->name('admin.dashboard');
+    
+    Route::post('/admin/dashboard-dw/refresh', function () {
+        \Illuminate\Support\Facades\Artisan::call('dw:refresh');
+        return back()->with('success', 'Data warehouse sudah diperbarui.');
+    })->name('admin.dashboard-dw.refresh');
 
     // Dashboard data warehouse (DW1 Lowongan, DW2 Upah, DW3 Rating) dengan operasi OLAP.
     Route::get('/admin/dashboard-dw', [DashboardDwController::class, 'index'])

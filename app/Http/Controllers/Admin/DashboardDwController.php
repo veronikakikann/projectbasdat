@@ -34,6 +34,9 @@ class DashboardDwController extends Controller
             'ukuran' => [
                 'jumlah_lowongan' => ['Jumlah lowongan', 'SUM(f.jumlah_lowongan)', 'int'],
                 'jumlah_pekerja' => ['Pekerja dibutuhkan', 'SUM(f.jumlah_pekerja)', 'int'],
+                'jumlah_pelamar' => ['Jumlah pelamar', 'SUM(f.jumlah_pelamar)', 'int'],
+                'pelamar_per_lowongan' => ['Pelamar per lowongan', 'ROUND(SUM(f.jumlah_pelamar)/SUM(f.jumlah_lowongan), 2)', 'dec'],
+                'keterisian' => ['Keterisian (%)', 'ROUND(100*SUM(f.jumlah_terisi)/NULLIF(SUM(f.jumlah_pekerja),0), 1)', 'dec'],
             ],
             'extra' => ['label' => 'Lokasi', 'tabel' => 'dim_lokasi', 'kunci' => 'lokasi_key', 'nama' => 'nama_lokasi'],
         ],
@@ -45,6 +48,7 @@ class DashboardDwController extends Controller
                 'jumlah_selesai' => ['Pekerja selesai', 'SUM(f.jumlah_lamaran_selesai)', 'int'],
                 'total_upah' => ['Total upah', 'SUM(f.upah)', 'rp'],
                 'rata_upah' => ['Rata-rata upah per orang', 'ROUND(AVG(f.upah), 0)', 'rp'],
+                'rata_lama' => ['Rata-rata lama proses (hari)', 'ROUND(AVG(f.lama_hari), 1)', 'dec'],
             ],
             'extra' => null,
         ],
@@ -157,9 +161,22 @@ class DashboardDwController extends Controller
                 $jalurWilayah[] = [$filter['kel'], null];
             }
         }
-
+                $insight = [];
+        try {
+            $rendah = DB::connection('dw')->table('fact_lowongan as f')
+                ->join('dim_keahlian as k', 'k.keahlian_key', '=', 'f.keahlian_key')
+                ->selectRaw('k.nama_keahlian, SUM(f.jumlah_pekerja) butuh, SUM(f.jumlah_terisi) terisi')
+                ->groupBy('k.nama_keahlian')
+                ->orderByRaw('SUM(f.jumlah_terisi)/SUM(f.jumlah_pekerja)')
+                ->first();
+            if ($rendah) {
+                $insight[] = "Keterisian terendah: {$rendah->nama_keahlian} ({$rendah->terisi} dari {$rendah->butuh} pekerja). Prioritaskan sosialisasi atau pelatihan.";
+            }
+        } catch (Throwable) {
+        }
         return view('admin.dashboard-dw', array_merge($data, [
             'drillWilayah' => $drillWilayah,
+            'insight' => $insight,
             'jalurWilayah' => $jalurWilayah,
             'dwError' => false,
             'daftarDw' => self::DW,
