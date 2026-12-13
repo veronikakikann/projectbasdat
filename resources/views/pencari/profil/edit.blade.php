@@ -186,7 +186,6 @@
 
 <div class="form-card">
 
-```
 <h2 class="page-title">
     Edit Informasi Profil
 </h2>
@@ -496,7 +495,6 @@
     </div>
 
 </form>
-```
 
 </div>
 

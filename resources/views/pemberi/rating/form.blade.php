@@ -245,7 +245,6 @@
 
 <div class="page-header">
 
-```
 <h1 class="page-title">
     Beri Rating
 </h1>
@@ -253,13 +252,11 @@
 <p class="page-desc">
     Berikan penilaian untuk pekerja setelah pekerjaan selesai.
 </p>
-```
 
 </div>
 
 @if($errors->any())
 
-```
 <div class="alert-error">
 
     <strong>Terdapat kesalahan:</strong>
@@ -271,13 +268,11 @@
     </ul>
 
 </div>
-```
 
 @endif
 
 <div class="form-card">
 
-```
 <div class="job-summary">
 
     <div class="summary-label">
@@ -402,7 +397,6 @@
 
 </form>
     @endif
-```
 
 </div>
 

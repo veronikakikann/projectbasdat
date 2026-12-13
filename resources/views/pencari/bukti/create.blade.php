@@ -227,30 +227,25 @@
         Upload Bukti Kerja
     </h1>
 
-```
 <p class="page-desc">
     Kirim bukti pengerjaan kepada pemberi kerja setelah pekerjaan selesai dikerjakan.
 </p>
-```
 
 </div>
 
 @if($errors->any()) <div class="alert alert-error"> <strong>Terdapat kesalahan:</strong>
 
-```
     <ul class="error-list">
         @foreach($errors->all() as $error)
             <li>{{ $error }}</li>
         @endforeach
     </ul>
 </div>
-```
 
 @endif
 
 <div class="form-card">
 
-```
 <div class="job-summary">
     <div class="summary-title">
         Pekerjaan
@@ -344,7 +339,6 @@
 
     </div>
 </form>
-```
 
 </div>
 
