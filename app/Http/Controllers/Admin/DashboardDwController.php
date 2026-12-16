@@ -382,10 +382,12 @@ class DashboardDwController extends Controller
             })
             ->select(['p.id_pekerjaan', 'kec.nama as kecamatan', 'kel.nama as kelurahan']);
 
-        $adaWilayah = $dw->table('fact_lowongan as f')
-            ->joinSub($wilayah, 'wil', 'wil.id_pekerjaan', '=', 'f.id_pekerjaan')->exists();
+        // Filter tetap tampil selama struktur wilayah ada, walau belum ada lowongan yang terpetakan.
+        $skema = $operasional->getSchemaBuilder();
+        $lengkap = $skema->hasTable('kecamatan') && $skema->hasTable('kelurahan')
+            && $skema->hasColumn('pekerjaan', 'id_kecamatan') && $skema->hasColumn('pekerjaan', 'id_kelurahan');
 
-        return $adaWilayah ? $wilayah : null;
+        return $lengkap ? $wilayah : null;
     }
 
     private function ukuranSql(array $cfg): string
